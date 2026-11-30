@@ -5,7 +5,7 @@
 <h1 align="center">ADO Boards for VS Code</h1>
 
 <p align="center">
-  Azure DevOps Boards, work items, sprints and backlogs, right inside Visual Studio Code.
+  Boards, work items, sprints and backlogs from Azure DevOps, right inside Visual Studio Code.
 </p>
 
 <p align="center">

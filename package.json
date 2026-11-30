@@ -1,7 +1,7 @@
 {
   "name": "ado-boards",
   "displayName": "ADO Boards",
-  "description": "Unofficial, community-maintained Azure DevOps Boards integration for VS Code. Manage work items, boards, sprints and backlogs without leaving your editor.",
+  "description": "Unofficial, community-maintained extension that brings Azure DevOps work tracking into VS Code. Manage work items, boards, sprints and backlogs without leaving your editor.",
   "version": "0.8.1",
   "publisher": "zollo",
   "author": {
@@ -329,7 +329,7 @@
           "id": "azureDevOpsBoards",
           "name": "Boards",
           "icon": "$(project)",
-          "contextualTitle": "Azure DevOps Boards"
+          "contextualTitle": "ADO Boards: Boards"
         },
         {
           "id": "azureDevOpsSprints",
@@ -595,7 +595,7 @@
       ]
     },
     "configuration": {
-      "title": "Azure DevOps Boards",
+      "title": "ADO Boards",
       "properties": {
         "azureDevOps.organizationUrl": {
           "type": "string",
