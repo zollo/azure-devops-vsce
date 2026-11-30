@@ -8,10 +8,10 @@
 
 ## Install
 
-Install **ADO Boards** from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=zollo.azure-devops-boards), or from the command line:
+Install **ADO Boards** from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=zollo.ado-boards), or from the command line:
 
 ```bash
-code --install-extension zollo.azure-devops-boards
+code --install-extension zollo.ado-boards
 ```
 
 You can also download the `.vsix` attached to each [GitHub Release](https://github.com/zollo/azure-devops-vsce/releases) and install it with **Extensions: Install from VSIX…**.

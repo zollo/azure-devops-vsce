@@ -43,7 +43,7 @@ Plan, track and update your work without switching to the browser. ADO Boards pu
 
 ## Get started
 
-1. Install [ADO Boards](https://marketplace.visualstudio.com/items?itemName=zollo.azure-devops-boards) from the VS Code Marketplace, or download the `.vsix` from the [latest release](https://github.com/zollo/azure-devops-vsce/releases/latest).
+1. Install [ADO Boards](https://marketplace.visualstudio.com/items?itemName=zollo.ado-boards) from the VS Code Marketplace, or download the `.vsix` from the [latest release](https://github.com/zollo/azure-devops-vsce/releases/latest).
 2. The **Get Started** tab opens. Sign in with your **Microsoft account** or a **personal access token**.
 3. Check the directory, organization, project and teams that ADO Boards detected from your Git remote, settings and team membership, then click **Looks good to me**.
 

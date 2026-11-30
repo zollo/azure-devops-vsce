@@ -1,5 +1,5 @@
 {
-  "name": "azure-devops-boards",
+  "name": "ado-boards",
   "displayName": "ADO Boards",
   "description": "Unofficial, community-maintained Azure DevOps Boards integration for VS Code. Manage work items, boards, sprints and backlogs without leaving your editor.",
   "version": "0.8.0",
