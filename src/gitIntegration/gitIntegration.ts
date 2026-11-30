@@ -4,18 +4,30 @@ import { notifySuccess } from '../utils/notify';
 import * as child_process from 'child_process';
 import { promisify } from 'util';
 
-const exec = promisify(child_process.exec);
+const execFile = promisify(child_process.execFile);
+
+/**
+ * Runs git with an argument list, without a shell, so commit messages, branch names and paths
+ * are passed through as-is: quotes, `$`, backticks and spaces can't break or change the command.
+ */
+export function runGit(args: string[], cwd: string): Promise<{ stdout: string; stderr: string }> {
+    return execFile('git', args, { cwd, maxBuffer: 10 * 1024 * 1024 });
+}
 
 export class GitIntegration {
     private workspaceRoot: string;
 
-    constructor() {
-        this.workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || '';
+    constructor(workspaceRoot?: string) {
+        this.workspaceRoot = workspaceRoot ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '';
+    }
+
+    private git(...args: string[]): Promise<{ stdout: string; stderr: string }> {
+        return runGit(args, this.workspaceRoot);
     }
 
     async getCurrentBranch(): Promise<string | null> {
         try {
-            const { stdout } = await exec('git branch --show-current', { cwd: this.workspaceRoot });
+            const { stdout } = await this.git('branch', '--show-current');
             return stdout.trim();
         } catch (error) {
             log.error('Failed to get current branch:', error);
@@ -25,7 +37,7 @@ export class GitIntegration {
 
     async createBranch(branchName: string, fromBranch: string = 'main'): Promise<boolean> {
         try {
-            await exec(`git checkout -b ${branchName} ${fromBranch}`, { cwd: this.workspaceRoot });
+            await this.git('checkout', '-b', branchName, fromBranch);
             notifySuccess(`Created and switched to branch: ${branchName}`);
             return true;
         } catch (error) {
@@ -38,7 +50,7 @@ export class GitIntegration {
     async commitWithWorkItemLink(workItemId: number, message: string): Promise<boolean> {
         try {
             const commitMessage = `#${workItemId} ${message}`;
-            await exec(`git commit -m "${commitMessage}"`, { cwd: this.workspaceRoot });
+            await this.git('commit', '-m', commitMessage);
             notifySuccess(`Committed with work item link: #${workItemId}`);
             return true;
         } catch (error) {
@@ -50,7 +62,7 @@ export class GitIntegration {
 
     async getUncommittedChanges(): Promise<string[]> {
         try {
-            const { stdout } = await exec('git status --porcelain', { cwd: this.workspaceRoot });
+            const { stdout } = await this.git('status', '--porcelain');
             return stdout.split('\n').filter(line => line.trim());
         } catch (error) {
             log.error('Failed to get uncommitted changes:', error);
@@ -61,9 +73,9 @@ export class GitIntegration {
     async stageFiles(files: string[]): Promise<boolean> {
         try {
             if (files.length === 0) {
-                await exec('git add .', { cwd: this.workspaceRoot });
+                await this.git('add', '.');
             } else {
-                await exec(`git add ${files.join(' ')}`, { cwd: this.workspaceRoot });
+                await this.git('add', '--', ...files);
             }
             return true;
         } catch (error) {
@@ -89,9 +101,8 @@ export class GitIntegration {
 
     async getRecentCommits(limit: number = 10): Promise<Array<{ hash: string; message: string; date: string }>> {
         try {
-            const { stdout } = await exec(
-                `git log --oneline --pretty=format:"%H|%s|%ad" --date=short -n ${limit}`,
-                { cwd: this.workspaceRoot }
+            const { stdout } = await this.git(
+                'log', '--pretty=format:%H|%s|%ad', '--date=short', '-n', String(limit)
             );
 
             return stdout.split('\n')
@@ -108,7 +119,7 @@ export class GitIntegration {
 
     async isGitRepository(): Promise<boolean> {
         try {
-            await exec('git rev-parse --git-dir', { cwd: this.workspaceRoot });
+            await this.git('rev-parse', '--git-dir');
             return true;
         } catch (error) {
             return false;
@@ -117,7 +128,7 @@ export class GitIntegration {
 
     async getRepositoryUrl(): Promise<string | null> {
         try {
-            const { stdout } = await exec('git config --get remote.origin.url', { cwd: this.workspaceRoot });
+            const { stdout } = await this.git('config', '--get', 'remote.origin.url');
             return stdout.trim();
         } catch (error) {
             log.error('Failed to get repository URL:', error);
@@ -133,7 +144,7 @@ export class GitIntegration {
                 return false;
             }
 
-            await exec(`git push origin ${branch}`, { cwd: this.workspaceRoot });
+            await this.git('push', 'origin', branch);
             notifySuccess(`Pushed ${branch} to remote`);
             return true;
         } catch (error) {
