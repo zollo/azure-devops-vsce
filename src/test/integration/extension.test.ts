@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
 // command it contributes is registered. Run with `npm run test:integration`.
 suite('ADO Boards extension', () => {
     const findExtension = () =>
-        vscode.extensions.all.find(ext => ext.packageJSON?.name === 'azure-devops-boards');
+        vscode.extensions.all.find(ext => ext.packageJSON?.name === 'ado-boards');
 
     test('is installed and activates', async () => {
         const extension = findExtension();

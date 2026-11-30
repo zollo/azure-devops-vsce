@@ -13,7 +13,7 @@ hide:
 **Azure DevOps Boards, work items, sprints and backlogs in VS Code.**
 Plan, track and update your work without switching to the browser.
 
-[Install from the Marketplace](https://marketplace.visualstudio.com/items?itemName=zollo.azure-devops-boards){ .md-button .md-button--primary }
+[Install from the Marketplace](https://marketplace.visualstudio.com/items?itemName=zollo.ado-boards){ .md-button .md-button--primary }
 [Get started](getting-started.md){ .md-button }
 </div>
 </div>
