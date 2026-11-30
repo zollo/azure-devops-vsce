@@ -2,7 +2,7 @@
   "name": "ado-boards",
   "displayName": "ADO Boards",
   "description": "Unofficial, community-maintained extension that brings Azure DevOps work tracking into VS Code. Manage work items, boards, sprints and backlogs without leaving your editor.",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "publisher": "zollo",
   "author": {
     "name": "Joe Zollo",
