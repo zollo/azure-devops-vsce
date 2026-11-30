@@ -32,7 +32,7 @@ Manage your Azure DevOps Boards, work items, sprints, and backlogs directly from
 - View work items by type (User Stories, Tasks, Bugs, Epics)
 - Create new work items from within VS Code
 - Edit work item details inline
-- Filter work items by state, assigned to, and type
+- Filter work items by state, assigned to, and type (the Work Items view starts on items assigned to you)
 - Quick search and navigation
 - Rich work item details with tooltips
 
