@@ -1,0 +1,108 @@
+name: Docs
+
+# Builds the documentation site (MkDocs + Material, from docs/ and mkdocs.yml) and publishes it to
+# GitHub Pages at https://zollo.github.io/azure-devops-vsce/.
+#
+# - Every release: release.yml calls this workflow with the release tag, so the site always
+#   matches the latest released version.
+# - Pull requests that touch the docs: build only (strict), to catch broken links and stale
+#   generated reference pages before they merge.
+# - By hand: run it from the Actions tab on main, optionally with a tag (default: latest release).
+#
+# Setup (once): Settings > Pages > Build and deployment > Source: "GitHub Actions". The
+# github-pages environment only accepts deployments from main, so run it on main.
+
+on:
+  pull_request:
+    paths:
+      - docs/**
+      - mkdocs.yml
+      - package.json
+      - CHANGELOG.md
+      - scripts/docs_reference.py
+      - .github/workflows/docs.yml
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish the docs from (e.g. v0.8.0); empty for the latest release
+        required: false
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to publish the docs from
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Publish from the release tag so the site describes what users can install. Pull requests
+      # build their own head commit.
+      - name: Pick the version to build
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            echo "ref=" >> "$GITHUB_OUTPUT"
+            echo "label=preview" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          fi
+          echo "ref=$TAG" >> "$GITHUB_OUTPUT"
+          echo "label=$TAG" >> "$GITHUB_OUTPUT"
+          echo "::notice::Building the docs from $TAG"
+
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.version.outputs.ref }}
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: docs/requirements.txt
+
+      - run: pip install -r docs/requirements.txt
+
+      - name: Check the generated reference pages
+        run: python3 scripts/docs_reference.py --check
+
+      - name: Build
+        env:
+          DOCS_VERSION: ${{ steps.version.outputs.label }}
+          NO_MKDOCS_2_WARNING: '1'
+        run: mkdocs build --strict
+
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          path: site
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

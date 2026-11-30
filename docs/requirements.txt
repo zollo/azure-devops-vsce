@@ -1,0 +1,3 @@
+# Docs site toolchain (GitHub Pages). Install with: pip install -r docs/requirements.txt
+mkdocs==1.6.1
+mkdocs-material==9.8.2

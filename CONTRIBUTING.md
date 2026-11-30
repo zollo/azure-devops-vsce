@@ -80,7 +80,8 @@ Releases are automated with [release-please](https://github.com/googleapis/relea
    changelog notes, and starts the Release workflow, which builds and tests the VSIX and
    attaches it. The Marketplace is skipped unless the repository variable
    `MARKETPLACE_PUBLISH` is `true`; to publish a release later, run the Release workflow from
-   the Actions tab on `main` with the tag and "marketplace" ticked.
+   the Actions tab on `main` with the tag and "marketplace" ticked. The same run republishes
+   the documentation site from the release tag (see [Documentation](#documentation)).
 
 To force a specific version, add a commit with a `Release-As: X.Y.Z` footer.
 
@@ -102,6 +103,32 @@ gives a cleaner changelog.
    To make a GitHub Release without publishing to the Marketplace, run the Release workflow from
    the Actions tab on `main` with the tag name and "marketplace" unticked; run it again with it
    ticked to publish that same VSIX later.
+   A tag push can't deploy the docs (the `github-pages` environment only accepts `main`); run
+   the Docs workflow on `main` with the tag afterwards.
+
+## Documentation
+
+User documentation is a [MkDocs](https://www.mkdocs.org) site with
+[Material for MkDocs](https://squidfunk.github.io/mkdocs-material/), built from `docs/` and
+`mkdocs.yml` and published to [GitHub Pages](https://zollo.github.io/azure-devops-vsce/) by
+`.github/workflows/docs.yml` on every release. Pull requests that touch the docs get a strict
+build (broken links fail it).
+
+```bash
+pip install -r docs/requirements.txt
+mkdocs serve                        # preview at http://127.0.0.1:8000
+python3 scripts/docs_reference.py   # regenerate the Commands and Settings pages from package.json
+```
+
+- Update the matching page in `docs/` when you change a feature, and run
+  `scripts/docs_reference.py` after adding or changing commands or settings (the Docs check
+  fails otherwise).
+- Screenshots live in `docs/assets/screenshots/`. Use a dark theme, about 1600 px wide, with
+  sample data (no real names, emails or organizations).
+- The icon master is `media/logo.svg`; `media/icon.png` (Marketplace, 512 px) is rendered from
+  it, and `media/icon.svg` is a simplified one-colour cut for the activity bar.
+
+One-time setup: **Settings > Pages > Build and deployment > Source: GitHub Actions**.
 
 ## License
 

@@ -126,15 +126,8 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
 <body>
     <div class="welcome-container">
         <div class="welcome-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48">
-                <rect x="1" y="1" width="14" height="17" rx="2" fill="currentColor" opacity="0.3"/>
-                <rect x="3" y="3" width="3.5" height="2.5" rx="0.5" fill="currentColor"/>
-                <rect x="7.5" y="3" width="3.5" height="2.5" rx="0.5" fill="currentColor" opacity="0.6"/>
-                <rect x="12" y="3" width="2" height="2.5" rx="0.5" fill="currentColor" opacity="0.8"/>
-                <rect x="3" y="7" width="3.5" height="2.5" rx="0.5" fill="currentColor" opacity="0.6"/>
-                <rect x="7.5" y="7" width="3.5" height="2.5" rx="0.5" fill="currentColor"/>
-                <rect x="3" y="11" width="3.5" height="2.5" rx="0.5" fill="currentColor" opacity="0.8"/>
-                <path fill="#0078d4" fill-rule="evenodd" d="M17 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm-1.5 9.94l-2.78-2.78 1.06-1.06 1.72 1.72 3.94-3.94 1.06 1.06-5 5z"/>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48" aria-hidden="true">
+                <path fill="currentColor" fill-rule="evenodd" d="M5.5 1H18.5A4.5 4.5 0 0 1 23 5.5V18.5A4.5 4.5 0 0 1 18.5 23H5.5A4.5 4.5 0 0 1 1 18.5V5.5A4.5 4.5 0 0 1 5.5 1ZM5 4H7.5A1 1 0 0 1 8.5 5V5.75A1 1 0 0 1 7.5 6.75H5A1 1 0 0 1 4 5.75V5A1 1 0 0 1 5 4ZM5 8.5H7.5A1 1 0 0 1 8.5 9.5V10.25A1 1 0 0 1 7.5 11.25H5A1 1 0 0 1 4 10.25V9.5A1 1 0 0 1 5 8.5ZM5 13H7.5A1 1 0 0 1 8.5 14V14.75A1 1 0 0 1 7.5 15.75H5A1 1 0 0 1 4 14.75V14A1 1 0 0 1 5 13ZM11 4H13.5A1 1 0 0 1 14.5 5V5.75A1 1 0 0 1 13.5 6.75H11A1 1 0 0 1 10 5.75V5A1 1 0 0 1 11 4ZM11 8.5H13.5A1 1 0 0 1 14.5 9.5V10.25A1 1 0 0 1 13.5 11.25H11A1 1 0 0 1 10 10.25V9.5A1 1 0 0 1 11 8.5ZM17 4H19.5A1 1 0 0 1 20.5 5V5.75A1 1 0 0 1 19.5 6.75H17A1 1 0 0 1 16 5.75V5A1 1 0 0 1 17 4ZM13.40 21.24L20.32 14.32L18.48 12.48L13.40 17.56L11.52 15.68L9.68 17.52Z"/>
             </svg>
         </div>
         <h2 class="welcome-title">Azure DevOps Boards</h2>
