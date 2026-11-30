@@ -3,6 +3,7 @@ import { log } from '../utils/logger';
 import { AuthenticationManager } from '../authentication/authenticationManager';
 import { LIST_FIELDS } from '../utils/workItemBatches';
 import { azureDevOps } from '../services/azureDevOpsService';
+import { resultKey, sharedLastGoodResults } from '../utils/lastGoodResults';
 import { applyLoadError, describeLoadError } from './loadErrors';
 import { decorateWorkItemRow } from './workItemTreeItems';
 
@@ -86,23 +87,22 @@ export class SprintProvider implements vscode.TreeDataProvider<SprintTreeItem> {
                 return [];
             }
 
-            const response = await axiosInstance.get(
-                `/${encodeURIComponent(config.defaultProject)}/${encodeURIComponent(config.defaultTeam)}/_apis/work/teamsettings/iterations/${sprintId}/workitems`
-            );
-
-            const workItemRefs = response.data.workItemRelations || [];
-
-            if (workItemRefs.length === 0) {
-                this.sprintWorkItems.set(sprintId, []);
-                return [];
+            // An empty answer right after a full one is retried, then the last list is kept
+            const guardKey = resultKey('sprint-items', config.organizationUrl, config.defaultProject, config.defaultTeam, sprintId);
+            const result = await sharedLastGoodResults.load<any>(guardKey, 'Sprint work items', async () => {
+                const response = await axiosInstance.get(
+                    `/${encodeURIComponent(config.defaultProject!)}/${encodeURIComponent(config.defaultTeam!)}/_apis/work/teamsettings/iterations/${sprintId}/workitems`
+                );
+                const workItemIds: number[] = (response.data?.workItemRelations || [])
+                    .map((item: any) => item.target?.id)
+                    .filter((id: unknown): id is number => typeof id === 'number');
+                return azureDevOps().getWorkItems(workItemIds, { fields: LIST_FIELDS });
+            });
+            // A kept list isn't remembered here, so expanding the sprint again asks Azure DevOps again
+            if (!result.stale) {
+                this.sprintWorkItems.set(sprintId, result.items);
             }
-
-            const workItemIds: number[] = workItemRefs
-                .map((item: any) => item.target?.id)
-                .filter((id: unknown): id is number => typeof id === 'number');
-            const workItems = await azureDevOps().getWorkItems(workItemIds, { fields: LIST_FIELDS });
-            this.sprintWorkItems.set(sprintId, workItems);
-            return workItems;
+            return result.items;
         } catch (error: any) {
             log.error('Failed to get sprint work items:', error?.message || error);
             this.sprintItemErrors.set(sprintId, error);

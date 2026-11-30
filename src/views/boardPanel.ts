@@ -10,6 +10,7 @@ import { OrganizationManager } from '../authentication/organizationManager';
 import { outputChannel } from '../extension';
 import { azureDevOps } from '../services/azureDevOpsService';
 import { sharedMetadataCache } from '../utils/metadataCache';
+import { resultKey, sharedLastGoodResults } from '../utils/lastGoodResults';
 import { BOARD_VIEW_TYPE } from './panelSerializers';
 
 /** Stands in for the script nonce while comparing renders; replaced before the HTML is shown. */
@@ -778,12 +779,23 @@ export class BoardPanel {
             log.error('Failed to load child work items:', error);
         }
 
-        this.currentBoard = {
+        const board = {
             id: this.boardId,
             name: this.boardName,
             columns,
             workItems: workItemsMap
         };
+
+        // Azure DevOps sometimes answers with empty lists without an error. The three strategies
+        // above already asked more than once, so when all came back empty but this board had
+        // items last time, keep showing those (see LastGoodResults) instead of a blank board.
+        const totalItems = [...workItemsMap.values()].reduce((sum, items) => sum + items.length, 0);
+        const guardKey = resultKey('board', config.organizationUrl, config.defaultProject, config.defaultTeam, this.boardId);
+        const result = sharedLastGoodResults.check(guardKey, `Board "${this.boardName}"`, totalItems > 0 ? [board] : []);
+        if (result.stale) {
+            outputChannel.appendLine('[Board] Azure DevOps returned no work items; showing the last loaded board');
+        }
+        this.currentBoard = result.items[0] ?? board;
     }
 
     /**

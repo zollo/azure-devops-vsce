@@ -179,6 +179,44 @@ test('work item loads throw only when every batch failed', async () => {
     await assert.rejects(failing.svc.getWorkItems([1]), /down/);
 });
 
+test('a work item batch that comes back short is tried again, and the longer answer kept', async () => {
+    let call = 0;
+    const { svc, calls } = service(() => {
+        call++;
+        // First answer drops everything without an error, the second is complete
+        return call === 1 ? { count: 0, value: [] } : { count: 3, value: [{ id: 1 }, null, { id: 3 }] };
+    });
+    const items = await svc.getWorkItems([1, 2, 3]);
+    assert.equal(calls.length, 2);
+    assert.deepEqual(items.map(i => i.id), [1, 3]);
+});
+
+test('a complete work item batch, deleted items included, is not retried', async () => {
+    const { svc, calls } = service(() => ({ count: 2, value: [null, { id: 2 }] }));
+    assert.deepEqual((await svc.getWorkItems([1, 2])).map(i => i.id), [2]);
+    assert.equal(calls.length, 1);
+});
+
+test('a failed retry of a short batch keeps the first answer', async () => {
+    let call = 0;
+    const { svc } = service(() => {
+        call++;
+        if (call === 2) {
+            throw new Error('flaky');
+        }
+        return { value: [{ id: 1 }] };
+    });
+    assert.deepEqual((await svc.getWorkItems([1, 2])).map(i => i.id), [1]);
+});
+
+test('team area paths keep the last data when an answer comes back empty', async () => {
+    let call = 0;
+    const { svc } = service(() => (++call === 1 ? { defaultValue: 'Proj\\Team', values: [{ value: 'Proj\\Team' }] } : { values: [] }));
+    assert.equal(await svc.getTeamAreaPath(), 'Proj\\Team');
+    svc.invalidate();
+    assert.equal(await svc.getTeamAreaPath(), 'Proj\\Team');
+});
+
 test('WIQL queries post to the project and cap the result', async () => {
     const { svc, calls } = service(() => ({ workItems: [{ id: 3 }, { id: 1 }, { id: 2 }, { nope: true }] }));
     assert.deepEqual(await svc.queryWorkItemIds('SELECT [System.Id] FROM WorkItems', 2), [3, 1]);

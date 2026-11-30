@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { formatLogArg } from '../../utils/logger';
+import { describeResponse, formatLogArg, log, setLogChannel } from '../../utils/logger';
 
 test('axios errors are summarised without request headers', () => {
     const error = {
@@ -30,4 +30,30 @@ test('circular values do not throw', () => {
     const value: any = {};
     value.self = value;
     assert.equal(formatLogArg(value), '[object Object]');
+});
+
+test('responses are described with their status, request and item count', () => {
+    assert.equal(
+        describeResponse({ status: 200, config: { method: 'get', url: '/_apis/wit/workitems' }, data: { count: 0, value: [] } }),
+        '200 GET /_apis/wit/workitems count=0 items=0 (empty list)'
+    );
+    assert.equal(
+        describeResponse({ status: 200, config: { method: 'post', url: '/Proj/_apis/wit/wiql' }, data: { workItems: [{ id: 1 }, { id: 2 }] } }),
+        '200 POST /Proj/_apis/wit/wiql items=2'
+    );
+    assert.equal(
+        describeResponse({ status: 200, config: { url: '/x' }, data: { workItemRelations: [] } }),
+        '200 GET /x items=0 (empty list)'
+    );
+    assert.equal(describeResponse({ status: 204, config: { method: 'delete', url: '/y' }, data: '' }), '204 DELETE /y');
+});
+
+test('debug logging is on below Info and off at Info, Off or above', () => {
+    const levels: Array<[number, boolean]> = [[0, false], [1, true], [2, true], [3, false], [4, false]];
+    for (const [logLevel, enabled] of levels) {
+        setLogChannel({ logLevel } as any);
+        assert.equal(log.isDebugEnabled(), enabled, `level ${logLevel}`);
+    }
+    setLogChannel(undefined);
+    assert.equal(log.isDebugEnabled(), true);
 });
