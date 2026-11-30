@@ -11,6 +11,9 @@ import { decorateWorkItemRow, hasChildLinks } from './workItemTreeItems';
 
 export type GroupByOption = 'type' | 'state' | 'assignedTo' | 'sprint' | 'none';
 
+/** globalState key: the person's last "Assigned to Me" choice in the Work Items view. */
+export const ASSIGNED_TO_ME_FILTER_KEY = 'azureDevOps.workItems.assignedToMe';
+
 // Custom MIME type for work item drag and drop
 const WORK_ITEM_MIME_TYPE = 'application/vnd.code.tree.azuredevopsworkitems';
 
@@ -27,7 +30,7 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
     private workItems: WorkItem[] = [];
     private filterState: string | null = null;
     private filterType: string | null = null;
-    private filterAssignedToMe: boolean = false;
+    private filterAssignedToMe: boolean;
     private groupBy: GroupByOption = 'state';
     private cacheManager: CacheManager = new CacheManager();
     private eventManager = WorkItemEventManager.getInstance();
@@ -38,6 +41,8 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
     constructor(context: vscode.ExtensionContext, authenticationManager: AuthenticationManager) {
         this.context = context;
         this.authenticationManager = authenticationManager;
+        // Show the person's own work items unless they turned "Assigned to Me" off before
+        this.filterAssignedToMe = context.globalState.get<boolean>(ASSIGNED_TO_ME_FILTER_KEY, true);
 
         // Subscribe to work item update events from other views. A bulk edit sends one event
         // per item, so reload once after they stop arriving instead of once per item.
@@ -69,6 +74,9 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
     setFilter(state: string | null, type: string | null, assignedToMe: boolean): void {
         this.filterState = state;
         this.filterType = type;
+        if (assignedToMe !== this.filterAssignedToMe) {
+            void this.context.globalState.update(ASSIGNED_TO_ME_FILTER_KEY, assignedToMe);
+        }
         this.filterAssignedToMe = assignedToMe;
         this.cacheManager.invalidatePattern('workitems');
         this.refresh();
@@ -270,7 +278,10 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
                 }
 
                 if (this.workItems.length === 0) {
-                    return [new WorkItemTreeItem('No work items found', vscode.TreeItemCollapsibleState.None)];
+                    const emptyLabel = this.filterAssignedToMe
+                        ? 'No work items assigned to you. Use Filter Work Items to see all.'
+                        : 'No work items found';
+                    return [new WorkItemTreeItem(emptyLabel, vscode.TreeItemCollapsibleState.None)];
                 }
 
                 // Group based on selected option
