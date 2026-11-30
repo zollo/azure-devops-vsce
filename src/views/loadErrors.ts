@@ -58,6 +58,15 @@ export function staleAge(savedAt: number, now = Date.now()): string {
 }
 
 /**
+ * Describes a failed load, and when earlier results are still shown (`keptSince` is when they
+ * were loaded), says so in the label.
+ */
+export function describeKeptLoadError(error: unknown, what: string, keptSince?: number, now = Date.now()): LoadErrorInfo {
+    const info = describeLoadError(error, what);
+    return keptSince === undefined ? info : { ...info, label: staleLabel(info, keptSince, now) };
+}
+
+/**
  * Fills in a tree item as an error row. Clicking it retries with `retryCommand`, or opens
  * Sign In Again when that is the fix.
  */

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { log } from '../utils/logger';
 import { AuthenticationManager } from '../authentication/authenticationManager';
-import { applyLoadError, describeLoadError } from './loadErrors';
+import { applyLoadError, describeKeptLoadError } from './loadErrors';
 import { azureDevOps } from '../services/azureDevOpsService';
 
 export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
@@ -19,6 +19,10 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
     private teamMembers: Array<{displayName: string, uniqueName: string}> = [];
     private selectedAssigneeFilter: string | null = null; // null = all, '@me' = current user, or specific uniqueName
     private filtersExpanded: boolean = true; // Whether the Filters node is expanded
+    /** The last list that loaded for each key (boards, a board's columns, a column's items with its filters). */
+    private lastGood: Map<string, { items: any[]; loadedAt: number }> = new Map();
+    /** Loads that failed since the last refresh, with when the items still shown were loaded (if any). */
+    private loadFailures: Map<string, { error: unknown; keptSince?: number }> = new Map();
 
     constructor(context: vscode.ExtensionContext, authenticationManager: AuthenticationManager) {
         this.context = context;
@@ -28,13 +32,43 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
     refresh(): void {
         this.boardColumns.clear();
         this.columnWorkItems.clear();
+        this.loadFailures.clear();
         this._onDidChangeTreeData.fire();
     }
 
-    private boardsError: unknown;
+    private remember(key: string, items: any[]): void {
+        this.lastGood.set(key, { items, loadedAt: Date.now() });
+        this.loadFailures.delete(key);
+    }
+
+    /**
+     * Records a failed load and returns the items from the last good load for `key` (empty if
+     * none), so the view keeps them under an error row instead of looking empty.
+     */
+    private keepAfterFailure(key: string, error: unknown): any[] {
+        const last = this.lastGood.get(key);
+        this.loadFailures.set(key, { error, keptSince: last?.loadedAt });
+        return last?.items ?? [];
+    }
+
+    /** The error row for a failed load of `key`, if it failed. */
+    private failureRow(key: string, what: string): BoardTreeItem | undefined {
+        const failure = this.loadFailures.get(key);
+        if (!failure) {
+            return undefined;
+        }
+        return applyLoadError(
+            new BoardTreeItem('', vscode.TreeItemCollapsibleState.None),
+            describeKeptLoadError(failure.error, what, failure.keptSince),
+            'azureDevOps.refreshBoards'
+        );
+    }
+
+    private columnItemsKey(boardId: string, columnName: string): string {
+        return `items|${boardId}|${columnName}|${this.selectedIterationFilter ?? ''}|${this.selectedAssigneeFilter ?? ''}`;
+    }
 
     private async loadBoards(): Promise<void> {
-        this.boardsError = undefined;
         if (!this.authenticationManager.isConnected()) {
             this.boards = [];
             return;
@@ -54,6 +88,7 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
             );
 
             this.boards = response.data.value || [];
+            this.remember('boards', this.boards);
 
             // Load iterations and team members on first load
             if (this.teamIterations.length === 0) {
@@ -72,8 +107,7 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
             }
         } catch (error: any) {
             log.error('Failed to load boards:', error?.message || error);
-            this.boards = [];
-            this.boardsError = error;
+            this.boards = this.keepAfterFailure('boards', error);
         }
     }
 
@@ -174,10 +208,11 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
             })));
 
             this.boardColumns.set(boardId, columns);
+            this.remember(`columns|${boardId}`, columns);
             return columns;
         } catch (error: any) {
             log.error('Failed to load board columns:', error?.message || error);
-            return [];
+            return this.keepAfterFailure(`columns|${boardId}`, error);
         }
     }
 
@@ -199,7 +234,8 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
             const board = this.boards.find(b => b.id === boardId);
             if (!board) return [];
 
-            const columns = this.boardColumns.get(boardId) || [];
+            // After a failed columns load, the columns still shown are the last good ones
+            const columns = this.boardColumns.get(boardId) || this.lastGood.get(`columns|${boardId}`)?.items || [];
             const column = columns.find(c => c.name === columnName);
 
             log.debug('[BoardProvider] Loading work items for column:', columnName);
@@ -315,10 +351,11 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
 
             // Filters are already applied in the WIQL query
             this.columnWorkItems.set(key, filteredWorkItems);
+            this.remember(this.columnItemsKey(boardId, columnName), filteredWorkItems);
             return filteredWorkItems;
         } catch (error: any) {
             log.error('Failed to load column work items:', error?.message || error);
-            return [];
+            return this.keepAfterFailure(this.columnItemsKey(boardId, columnName), error);
         }
     }
 
@@ -354,13 +391,12 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
             filtersNode.tooltip = 'Click to expand/collapse filters';
             items.push(filtersNode);
 
-            if (this.boardsError) {
-                items.push(applyLoadError(
-                    new BoardTreeItem('', vscode.TreeItemCollapsibleState.None),
-                    describeLoadError(this.boardsError, 'boards'),
-                    'azureDevOps.refreshBoards'
-                ));
-                return items;
+            const boardsErrorRow = this.failureRow('boards', 'boards');
+            if (boardsErrorRow) {
+                items.push(boardsErrorRow);
+                if (this.boards.length === 0) {
+                    return items;
+                }
             }
 
             if (this.boards.length === 0) {
@@ -440,12 +476,13 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
         } else if (element.contextValue === 'board') {
             // Show board columns
             const columns = await this.loadBoardColumns(element.boardId!);
+            const columnsErrorRow = this.failureRow(`columns|${element.boardId}`, 'board columns');
 
             if (columns.length === 0) {
-                return [new BoardTreeItem('No columns found', vscode.TreeItemCollapsibleState.None)];
+                return [columnsErrorRow ?? new BoardTreeItem('No columns found', vscode.TreeItemCollapsibleState.None)];
             }
 
-            return columns.map((column: any) => {
+            const columnRows = columns.map((column: any) => {
                 const itemLimit = column.itemLimit ? `Limit: ${column.itemLimit}` : 'No limit';
                 const treeItem = new BoardTreeItem(
                     column.name,
@@ -459,15 +496,17 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
                 treeItem.columnName = column.name;
                 return treeItem;
             });
+            return columnsErrorRow ? [columnsErrorRow, ...columnRows] : columnRows;
         } else if (element.contextValue === 'boardColumn') {
             // Show work items in this column
             const workItems = await this.loadColumnWorkItems(element.boardId!, element.columnName!);
+            const itemsErrorRow = this.failureRow(this.columnItemsKey(element.boardId!, element.columnName!), 'work items');
 
             if (workItems.length === 0) {
-                return [new BoardTreeItem('No work items', vscode.TreeItemCollapsibleState.None)];
+                return [itemsErrorRow ?? new BoardTreeItem('No work items', vscode.TreeItemCollapsibleState.None)];
             }
 
-            return workItems.map((item: any) => {
+            const itemRows = workItems.map((item: any) => {
                 const title = item.fields['System.Title'];
                 const assignedTo = item.fields['System.AssignedTo']?.displayName || 'Unassigned';
 
@@ -486,6 +525,7 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
                 treeItem.iconPath = new vscode.ThemeIcon('circle-filled');
                 return treeItem;
             });
+            return itemsErrorRow ? [itemsErrorRow, ...itemRows] : itemRows;
         }
 
         return [];

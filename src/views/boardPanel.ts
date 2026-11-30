@@ -12,6 +12,8 @@ import { azureDevOps } from '../services/azureDevOpsService';
 import { sharedMetadataCache } from '../utils/metadataCache';
 import { resultKey, sharedLastGoodResults } from '../utils/lastGoodResults';
 import { BOARD_VIEW_TYPE } from './panelSerializers';
+import { isAuthFailure, isNetworkError } from '../utils/httpErrors';
+import { describeKeptLoadError } from './loadErrors';
 
 /** Stands in for the script nonce while comparing renders; replaced before the HTML is shown. */
 const NONCE_PLACEHOLDER = '__BOARD_NONCE__';
@@ -311,6 +313,8 @@ export class BoardPanel {
     }
 
     private _teamMembers: Array<{displayName: string, uniqueName: string}> = [];
+    /** When the board on screen was last loaded from Azure DevOps. */
+    private _lastLoadedAt: number | undefined;
     private _currentIterationPath: string | null = null;
     private _teamAreaPath: string | null = null;
 
@@ -427,6 +431,7 @@ export class BoardPanel {
                 // NOT from work item assignees. This ensures we only show actual team members.
             }
 
+            this._lastLoadedAt = Date.now();
             try {
                 // Rendered with a placeholder nonce so unchanged boards compare equal
                 const template = this._getHtmlForWebview(NONCE_PLACEHOLDER);
@@ -470,6 +475,14 @@ export class BoardPanel {
             log.error('Failed to load board:', error);
             outputChannel.appendLine(`[Board] Failed to load board: ${error.message || error}`);
 
+            // A refresh of a board that is already on screen failed (offline, sign-in expired):
+            // keep the board as it is and say why it may be out of date, instead of an error page.
+            if (this.currentBoard && this._lastBoardHtml !== undefined && this._lastLoadedAt !== undefined) {
+                const info = describeKeptLoadError(error, 'the board', this._lastLoadedAt);
+                void this._panel.webview.postMessage({ command: 'loadFailed', message: info.label });
+                return;
+            }
+
             let message = 'Failed to Load Board';
             let details = '';
             let actionable = '';
@@ -486,7 +499,7 @@ export class BoardPanel {
                 message = 'Board Not Found';
                 details = 'The requested board could not be found. It may have been deleted, renamed, or you may not have access to it.';
                 actionable = 'Try selecting a different board from the Boards view, or verify your team permissions in Azure DevOps.';
-            } else if (error.response?.status === 401 || error.response?.status === 403) {
+            } else if (isAuthFailure(error) || error.response?.status === 403) {
                 message = 'Authentication Error';
                 details = 'Your session may have expired or you do not have permission to access this board.';
                 actionable = 'Try reconnecting: Run "Azure DevOps: Connect" from the command palette (Cmd/Ctrl+Shift+P).';
@@ -494,7 +507,7 @@ export class BoardPanel {
                 message = 'Not Connected to Azure DevOps';
                 details = 'You need to connect to Azure DevOps before viewing boards.';
                 actionable = 'Run "Azure DevOps: Connect" from the command palette to sign in and configure your connection.';
-            } else if (error.code === 'ENOTFOUND' || error.code === 'ETIMEDOUT') {
+            } else if (isNetworkError(error)) {
                 message = 'Network Error';
                 details = 'Unable to reach Azure DevOps. Please check your internet connection.';
                 actionable = 'Verify you are connected to the internet and try again. If using a VPN, ensure it is properly configured.';

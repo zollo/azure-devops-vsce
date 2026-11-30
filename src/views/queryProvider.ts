@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { log } from '../utils/logger';
 import { AuthenticationManager } from '../authentication/authenticationManager';
 import { LIST_FIELDS, MAX_IDS_PER_REQUEST } from '../utils/workItemBatches';
-import { applyLoadError, describeLoadError } from './loadErrors';
+import { applyLoadError, describeKeptLoadError, LoadErrorInfo } from './loadErrors';
 import { WorkItem } from '../models/workItem';
 import { decorateWorkItemRow } from './workItemTreeItems';
 import { azureDevOps } from '../services/azureDevOpsService';
@@ -17,6 +17,19 @@ export interface Query {
     children?: Query[];
     queryType?: string;
     wiql?: string;
+}
+
+/** Tells the person a query couldn't run, offering Sign In Again when that is the fix. */
+function showQueryProblem(info: LoadErrorInfo, severity: 'warning' | 'error'): void {
+    const actions = info.signInAgain ? ['Sign In Again'] : [];
+    const shown = severity === 'warning'
+        ? vscode.window.showWarningMessage(info.label, ...actions)
+        : vscode.window.showErrorMessage(info.label, ...actions);
+    void Promise.resolve(shown).then(choice => {
+        if (choice === 'Sign In Again') {
+            void vscode.commands.executeCommand('azureDevOps.reauthenticate');
+        }
+    });
 }
 
 export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
@@ -34,6 +47,8 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
     }
 
     private queriesError: unknown;
+    /** When the queries still shown were loaded, if they are kept after a failed load. */
+    private queriesKeptSince: number | undefined;
 
     refresh(): void {
         // getChildren reloads the queries; loading here as well made every refresh fetch them twice
@@ -42,6 +57,7 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
 
     private async loadQueries(): Promise<void> {
         this.queriesError = undefined;
+        this.queriesKeptSince = undefined;
         if (!this.authenticationManager.isConnected()) {
             this.queries = [];
             return;
@@ -57,9 +73,9 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
             }
 
             // Get query folders and queries. An empty answer right after a full one is retried,
-            // then the last list is kept.
+            // then the last list is kept; so is the last list when the load fails.
             const guardKey = resultKey('queries', config.organizationUrl, config.defaultProject);
-            const { items } = await sharedLastGoodResults.load<any>(guardKey, 'Queries', async () => {
+            const { items, error, savedAt } = await sharedLastGoodResults.loadKeepingLastOnError<any>(guardKey, 'Queries', async () => {
                 const response = await axiosInstance.get(
                     `/${encodeURIComponent(config.defaultProject!)}/_apis/wit/queries`,
                     {
@@ -73,6 +89,10 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
             });
 
             this.queries = this.parseQueryHierarchy(items);
+            if (error) {
+                this.queriesError = error;
+                this.queriesKeptSince = savedAt;
+            }
         } catch (error: any) {
             log.error('Failed to load queries:', error?.message || error);
             this.queries = [];
@@ -107,11 +127,15 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
             await this.loadQueries();
 
             if (this.queriesError) {
-                return [applyLoadError(
+                const errorRow = applyLoadError(
                     new QueryTreeItem('', vscode.TreeItemCollapsibleState.None),
-                    describeLoadError(this.queriesError, 'queries'),
+                    describeKeptLoadError(this.queriesError, 'queries', this.queriesKeptSince),
                     'azureDevOps.refreshQueries'
-                )];
+                );
+                if (this.queriesKeptSince === undefined || this.queries.length === 0) {
+                    return [errorRow];
+                }
+                return [errorRow, ...this.queries.map(query => this.createQueryTreeItem(query))];
             }
 
             if (this.queries.length === 0) {
@@ -182,7 +206,7 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
 
             // Run the query. An empty answer right after a full one is retried, then the last list is kept.
             const guardKey = resultKey('query-results', config.organizationUrl, config.defaultProject, query.id);
-            const { items: results } = await sharedLastGoodResults.load<WorkItem>(guardKey, `Query "${query.name}"`, async () => {
+            const { items: results, error, savedAt } = await sharedLastGoodResults.loadKeepingLastOnError<WorkItem>(guardKey, `Query "${query.name}"`, async () => {
                 const response = await axiosInstance.get(
                     `/${encodeURIComponent(config.defaultProject!)}/_apis/wit/wiql/${query.id}`,
                     { params: { '$top': MAX_IDS_PER_REQUEST } }
@@ -190,11 +214,15 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
                 return this.loadQueryWorkItems(response.data?.workItems);
             });
             this.queryResults.set(query.id, results);
+            if (error) {
+                // Show the last results, and say why they may be out of date
+                showQueryProblem(describeKeptLoadError(error, `query "${query.name}"`, savedAt), 'warning');
+            }
 
             return results;
         } catch (error) {
             log.error('Failed to run query:', error);
-            vscode.window.showErrorMessage(`Failed to run query: ${error}`);
+            showQueryProblem(describeKeptLoadError(error, `query "${query.name}"`), 'error');
             return [];
         }
     }
@@ -222,7 +250,7 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
             }
 
             const guardKey = resultKey('custom-query', config.organizationUrl, config.defaultProject, wiql);
-            const { items } = await sharedLastGoodResults.load<WorkItem>(guardKey, 'Custom query', async () => {
+            const { items } = await sharedLastGoodResults.loadKeepingLastOnError<WorkItem>(guardKey, 'Custom query', async () => {
                 const response = await axiosInstance.post(
                     `/${encodeURIComponent(config.defaultProject!)}/_apis/wit/wiql`,
                     { query: wiql },

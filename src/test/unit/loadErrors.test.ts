@@ -1,7 +1,7 @@
 import './vscodeMock';
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { describeLoadError, staleAge, staleLabel } from '../../views/loadErrors';
+import { describeKeptLoadError, describeLoadError, staleAge, staleLabel } from '../../views/loadErrors';
 
 test('401 and 403 point to signing in again', () => {
     const expired = describeLoadError({ response: { status: 401 }, message: 'Request failed with status code 401' }, 'sprints');
@@ -54,4 +54,13 @@ test('stale labels say how old the kept results are', () => {
     assert.equal(staleLabel(info, now - 20_000, now), "Couldn't load work items: can't reach Azure DevOps (showing results from just now)");
     assert.equal(staleAge(now - 12 * 60_000, now), '12 min ago');
     assert.equal(staleAge(now - 3 * 60 * 60_000, now), '3 h ago');
+});
+
+test('a kept-results error says how old the results are, and plain errors stay as they are', () => {
+    const now = 10 * 60 * 60_000;
+    const error = { code: 'ADO_SIGN_IN_PAGE', message: 'sign-in page', response: { status: 203 } };
+    assert.equal(describeKeptLoadError(error, 'boards').label, "Couldn't load boards: sign-in expired");
+    const kept = describeKeptLoadError(error, 'boards', now - 5 * 60_000, now);
+    assert.equal(kept.label, "Couldn't load boards: sign-in expired (showing results from 5 min ago)");
+    assert.equal(kept.signInAgain, true);
 });
