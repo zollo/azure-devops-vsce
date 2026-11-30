@@ -77,11 +77,25 @@ test('reports recent commits with hash, subject and date', async () => {
     fs.writeFileSync(path.join(root, 'a.txt'), 'a');
     const git = new GitIntegration(root);
     await git.stageFiles([]);
-    await git.commitWithWorkItemLink(7, 'first');
+    await git.commitWithWorkItemLink(7, 'first | with a pipe');
 
     const commits = await git.getRecentCommits(5);
     assert.equal(commits.length, 1);
-    assert.equal(commits[0].message, '#7 first');
+    assert.equal(commits[0].message, '#7 first | with a pipe');
     assert.match(commits[0].hash, /^[0-9a-f]{40}$/);
     assert.match(commits[0].date, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('refuses branch names that git would read as options', async () => {
+    const root = await tempRepo();
+    fs.writeFileSync(path.join(root, 'a.txt'), 'a');
+    const git = new GitIntegration(root);
+    await git.stageFiles([]);
+    await git.commitWithWorkItemLink(1, 'initial');
+
+    assert.equal(await git.createBranch('--orphan', 'main'), false);
+    assert.equal(await git.createBranch('feature/x', '-q'), false);
+    assert.equal(await git.pushToRemote('--force'), false);
+    assert.equal(await git.getCurrentBranch(), 'main');
+    assert.equal(mock.errorMessages.length, 3);
 });

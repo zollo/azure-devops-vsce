@@ -14,6 +14,19 @@ export function runGit(args: string[], cwd: string): Promise<{ stdout: string; s
     return execFile('git', args, { cwd, maxBuffer: 10 * 1024 * 1024 });
 }
 
+/** Separates fields in `git log` output; it can't appear in a commit subject. */
+const FIELD_SEP = '\x1f';
+
+/**
+ * Throws if a branch name would be read by git as an option (for example "--orphan"). Names come
+ * from users and work item titles, and git has no `--` for branch arguments of checkout or push.
+ */
+function assertBranchName(name: string): void {
+    if (!name || name.startsWith('-')) {
+        throw new Error(`Invalid branch name: "${name}"`);
+    }
+}
+
 export class GitIntegration {
     private workspaceRoot: string;
 
@@ -37,6 +50,8 @@ export class GitIntegration {
 
     async createBranch(branchName: string, fromBranch: string = 'main'): Promise<boolean> {
         try {
+            assertBranchName(branchName);
+            assertBranchName(fromBranch);
             await this.git('checkout', '-b', branchName, fromBranch);
             notifySuccess(`Created and switched to branch: ${branchName}`);
             return true;
@@ -102,13 +117,13 @@ export class GitIntegration {
     async getRecentCommits(limit: number = 10): Promise<Array<{ hash: string; message: string; date: string }>> {
         try {
             const { stdout } = await this.git(
-                'log', '--pretty=format:%H|%s|%ad', '--date=short', '-n', String(limit)
+                'log', '--pretty=format:%H%x1f%s%x1f%ad', '--date=short', '-n', String(limit)
             );
 
             return stdout.split('\n')
                 .filter(line => line.trim())
                 .map(line => {
-                    const [hash, message, date] = line.split('|');
+                    const [hash, message, date] = line.split(FIELD_SEP);
                     return { hash, message, date };
                 });
         } catch (error) {
@@ -144,6 +159,7 @@ export class GitIntegration {
                 return false;
             }
 
+            assertBranchName(branch);
             await this.git('push', 'origin', branch);
             notifySuccess(`Pushed ${branch} to remote`);
             return true;
