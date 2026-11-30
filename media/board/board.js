@@ -680,6 +680,11 @@ window.addEventListener('message', event => {
             showToast(message.message, 'error');
             vscode.postMessage({ command: 'refresh' });
             break;
+        case 'loadFailed':
+            // A refresh failed; the board on screen is kept, so say why it may be out of date
+            showToast(message.message, 'error');
+            announce(message.message);
+            break;
     }
 });
 
