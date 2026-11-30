@@ -10,7 +10,7 @@ hide:
 ![ADO Boards logo](assets/brand/logo.svg)
 
 <div markdown>
-**Azure DevOps Boards, work items, sprints and backlogs in VS Code.**
+**Boards, work items, sprints and backlogs from Azure DevOps, in VS Code.**
 Plan, track and update your work without switching to the browser.
 
 [Install from the Marketplace](https://marketplace.visualstudio.com/items?itemName=zollo.ado-boards){ .md-button .md-button--primary }
