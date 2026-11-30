@@ -1,0 +1,82 @@
+# Documentation site, published to GitHub Pages by .github/workflows/docs.yml on every release.
+# Preview locally: pip install -r docs/requirements.txt && mkdocs serve
+site_name: ADO Boards
+site_description: Azure DevOps Boards, work items, sprints and backlogs inside VS Code.
+site_url: https://zollo.github.io/azure-devops-vsce/
+repo_url: https://github.com/zollo/azure-devops-vsce
+repo_name: zollo/azure-devops-vsce
+edit_uri: edit/main/docs/
+copyright: >-
+  ADO Boards !ENV [DOCS_VERSION, "development build"] · MIT licensed ·
+  Community fork of Azure DevOps Boards by Damilola Onadeinde ·
+  Not affiliated with or endorsed by Microsoft.
+
+theme:
+  name: material
+  logo: assets/brand/logo-white.svg
+  favicon: assets/brand/favicon.png
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.instant
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+
+extra_css:
+  - assets/extra.css
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Features:
+      - Work items: features/work-items.md
+      - Boards: features/boards.md
+      - Sprints, backlogs and queries: features/sprints-backlogs-queries.md
+      - Git integration: features/git.md
+  - Reference:
+      - Commands: reference/commands.md
+      - Settings: reference/settings.md
+  - Troubleshooting: troubleshooting.md
+  - Changelog: changelog.md
+  - Contributing: contributing.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.keys
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+
+validation:
+  links:
+    not_found: warn
+    absolute_links: relative_to_docs
+    unrecognized_links: warn

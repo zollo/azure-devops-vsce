@@ -4,6 +4,7 @@ node_modules/
 # Build outputs
 out/
 dist/
+site/
 *.vsix
 
 # Development files (shared launch, task and test settings are committed)

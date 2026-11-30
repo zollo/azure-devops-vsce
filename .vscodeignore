@@ -25,6 +25,11 @@ release-please-config.json
 **/.DS_Store
 *.vsix
 
+# Documentation site (published to GitHub Pages, not shipped in the VSIX)
+docs/**
+mkdocs.yml
+site/**
+
 # Large media used only by the README on GitHub
 media/*.mov
 media/*.mp4
