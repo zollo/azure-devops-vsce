@@ -7,7 +7,7 @@ export default {
     rules: {
         // Allow "feat: Add ..." as well as "feat: add ...": subjects become CHANGELOG lines.
         'subject-case': [0],
-        // Dependabot and release notes put long URLs in bodies and footers.
+        // Renovate and release notes put long URLs in bodies and footers.
         'body-max-line-length': [0],
         'footer-max-line-length': [0]
     }

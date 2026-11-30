@@ -1,0 +1,52 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommits", "schedule:weekly"],
+  "packageRules": [
+    {
+      "description": "Conventional Commits: runtime bumps ship as a patch release (fix(deps)).",
+      "matchDepTypes": ["dependencies"],
+      "semanticCommitType": "fix",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "Dev-only bumps don't trigger a release (chore(deps-dev)).",
+      "matchDepTypes": ["devDependencies"],
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "deps-dev"
+    },
+    {
+      "description": "Workflow action bumps are hidden from the changelog (ci(deps)).",
+      "matchManagers": ["github-actions"],
+      "semanticCommitType": "ci",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "One PR for dev-dependency minor and patch updates.",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "dev dependencies"
+    },
+    {
+      "description": "Must match engines.vscode (the minimum supported VS Code); bump both together by hand.",
+      "matchPackageNames": ["@types/vscode"],
+      "enabled": false
+    },
+    {
+      "description": "Never touch engines (engines.vscode sets the minimum VS Code).",
+      "matchDepTypes": ["engines"],
+      "enabled": false
+    },
+    {
+      "description": "Node 22 is what VS Code 1.101 ships; keep @types/node and CI on 22.",
+      "matchPackageNames": ["node", "@types/node"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Quill majors change the HTML saved to Azure DevOps; upgrade deliberately.",
+      "matchPackageNames": ["quill"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
+  ]
+}
