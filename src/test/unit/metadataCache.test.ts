@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { MetadataCache, metadataKey } from '../../utils/metadataCache';
+import { isEmptyValue, MetadataCache, metadataKey, SUSPECT_EMPTY_TTL_MS } from '../../utils/metadataCache';
 
 test('reuses a loaded value until it expires', async () => {
     let now = 1000;
@@ -51,4 +51,42 @@ test('keys keep organizations, projects and teams apart, ignoring case', () => {
     assert.equal(metadataKey('members', 'https://dev.azure.com/A', 'Proj', 'Team'), metadataKey('members', 'https://dev.azure.com/a', 'proj', 'team'));
     assert.notEqual(metadataKey('members', 'org', 'p1', 't'), metadataKey('members', 'org', 'p2', 't'));
     assert.notEqual(metadataKey('members', 'org', 'p', undefined), metadataKey('members', 'org', 'p', 't'));
+});
+
+test('an empty load after one with data keeps the data, briefly, then believes a second empty load', async () => {
+    let now = 0;
+    const cache = new MetadataCache(() => now);
+    const answers: string[][] = [['Sprint 1', 'Sprint 2'], [], []];
+    let loads = 0;
+    const load = async () => answers[loads++];
+
+    assert.deepEqual(await cache.getOrLoad('k', 600_000, load), ['Sprint 1', 'Sprint 2']);
+    cache.invalidate();
+    assert.deepEqual(await cache.getOrLoad('k', 600_000, load), ['Sprint 1', 'Sprint 2']);
+    // The kept data is checked again after a minute, not after the full TTL
+    now += SUSPECT_EMPTY_TTL_MS + 1;
+    assert.deepEqual(await cache.getOrLoad('k', 600_000, load), []);
+    assert.equal(loads, 3);
+});
+
+test('an empty first load is cached as it is', async () => {
+    const cache = new MetadataCache();
+    assert.deepEqual(await cache.getOrLoad('k', 1000, async () => []), []);
+});
+
+test('callers can say what counts as empty', async () => {
+    const cache = new MetadataCache();
+    const isEmpty = (v: { paths: string[] }) => v.paths.length === 0;
+    await cache.getOrLoad('k', 1000, async () => ({ paths: ['A'] }), isEmpty);
+    cache.invalidate();
+    assert.deepEqual(await cache.getOrLoad('k', 1000, async () => ({ paths: [] }), isEmpty), { paths: ['A'] });
+});
+
+test('isEmptyValue covers arrays and Maps only', () => {
+    assert.equal(isEmptyValue([]), true);
+    assert.equal(isEmptyValue(new Map()), true);
+    assert.equal(isEmptyValue([1]), false);
+    assert.equal(isEmptyValue(new Map([[1, 1]])), false);
+    assert.equal(isEmptyValue(null), false);
+    assert.equal(isEmptyValue({}), false);
 });

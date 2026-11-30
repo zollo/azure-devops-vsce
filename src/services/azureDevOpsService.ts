@@ -219,7 +219,7 @@ export class AzureDevOpsService {
                 .map((v: any) => v?.value)
                 .filter((v: unknown): v is string => typeof v === 'string' && v.length > 0);
             return { defaultValue: data.defaultValue || undefined, areaPaths };
-        });
+        }, values => !values.defaultValue && values.areaPaths.length === 0);
     }
 
     /** The team's main area path: its default value, else its first area path. */
@@ -268,7 +268,8 @@ export class AzureDevOpsService {
 
     /**
      * Loads work items by id: 200 per request, 3 requests at a time, in the order of `ids`.
-     * Deleted or unreadable items are left out. Throws only when every batch failed.
+     * Deleted or unreadable items are left out. A batch that comes back with fewer entries than
+     * ids asked for is tried once more. Throws only when every batch failed.
      */
     async getWorkItems<T extends { id: number } = any>(ids: readonly number[], options: WorkItemLoadOptions = {}): Promise<T[]> {
         if (ids.length === 0) {
@@ -277,6 +278,11 @@ export class AzureDevOpsService {
         const http = this.http();
         const url = options.project ? `/${encodeURIComponent(options.project)}/_apis/wit/workitems` : '/_apis/wit/workitems';
         let firstError: unknown;
+        const loadBatch = async (params: Record<string, unknown>): Promise<unknown[]> => {
+            const response = await http.get(url, { params });
+            const value = response.data?.value;
+            return Array.isArray(value) ? value : [];
+        };
         const items = await fetchWorkItemsInBatches<T>(
             ids,
             async batch => {
@@ -286,8 +292,24 @@ export class AzureDevOpsService {
                 } else if (options.expand) {
                     params['$expand'] = options.expand;
                 }
-                const response = await http.get(url, { params });
-                return (response.data?.value || []).filter((item: unknown) => item);
+                let entries = await loadBatch(params);
+                // With errorPolicy=omit, Azure DevOps answers every id: an item it can't return
+                // comes back as null. A shorter answer (often {"count": 0, "value": []}) means it
+                // dropped items without saying so; ask once more and keep the longer answer.
+                if (entries.length < batch.length) {
+                    log.warn(`[AzureDevOps] Asked for ${batch.length} work items and got ${entries.length} entries; trying the batch again`);
+                    const retry = await loadBatch(params).catch(error => {
+                        log.warn('[AzureDevOps] Retrying the short work item batch failed:', error);
+                        return [] as unknown[];
+                    });
+                    if (retry.length > entries.length) {
+                        entries = retry;
+                    }
+                    if (entries.length < batch.length) {
+                        log.warn(`[AzureDevOps] Work item batch still short after the retry: ${entries.length} of ${batch.length} entries`);
+                    }
+                }
+                return entries.filter((item: unknown) => item) as T[];
             },
             error => {
                 log.error('[AzureDevOps] Failed to load a batch of work items:', error);

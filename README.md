@@ -202,6 +202,8 @@ Press F5 in VS Code to launch an Extension Development Host after `npm run build
 
 ## Support
 
+If a view looks wrong, set the **Azure DevOps** output channel to *Debug* (Output panel > gear icon, or **Developer: Set Log Level**). Every Azure DevOps response is then logged with its status, item count and payload (cut to 2000 characters). When Azure DevOps answers with an empty list right after returning items, the extension asks again and keeps showing the last items it loaded; the log says when that happens.
+
 For issues, feature requests, or contributions, please visit the [GitHub repository](https://github.com/zollo/azure-devops-vsce) or [open an issue](https://github.com/zollo/azure-devops-vsce/issues).
 
 ## Contributing

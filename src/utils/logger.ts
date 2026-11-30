@@ -45,7 +45,40 @@ function format(args: unknown[]): string {
     return args.map(formatLogArg).join(' ');
 }
 
+/** VS Code's LogLevel.Debug. The enum lives in the `vscode` module, which tests don't load. */
+const LOG_LEVEL_DEBUG = 2;
+
+/** Describes a successful Azure DevOps response for the debug log: status, request and item count. */
+export function describeResponse(response: { status?: number; config?: { method?: string; url?: string }; data?: unknown }): string {
+    const method = String(response.config?.method || 'get').toUpperCase();
+    const parts = [`${response.status ?? '?'} ${method} ${response.config?.url || ''}`];
+    const data = response.data as any;
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+        // Lists come back as { count, value } (most APIs) or { workItems } / { workItemRelations } (WIQL, sprints, boards)
+        const list = Array.isArray(data.value) ? data.value
+            : Array.isArray(data.workItems) ? data.workItems
+                : Array.isArray(data.workItemRelations) ? data.workItemRelations
+                    : undefined;
+        if (typeof data.count === 'number') {
+            parts.push(`count=${data.count}`);
+        }
+        if (list) {
+            parts.push(`items=${list.length}`);
+            if (list.length === 0) {
+                parts.push('(empty list)');
+            }
+        }
+    } else if (Array.isArray(data)) {
+        parts.push(`items=${data.length}`);
+    }
+    return parts.join(' ');
+}
+
 export const log = {
+    /** True when debug messages would be shown, so callers can skip building costly ones. */
+    isDebugEnabled(): boolean {
+        return !channel || (channel.logLevel !== 0 && channel.logLevel <= LOG_LEVEL_DEBUG);
+    },
     trace(...args: unknown[]): void {
         if (channel) { channel.trace(format(args)); }
     },

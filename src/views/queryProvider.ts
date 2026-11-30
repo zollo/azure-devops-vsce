@@ -5,6 +5,8 @@ import { LIST_FIELDS, MAX_IDS_PER_REQUEST } from '../utils/workItemBatches';
 import { applyLoadError, describeLoadError } from './loadErrors';
 import { WorkItem } from '../models/workItem';
 import { decorateWorkItemRow } from './workItemTreeItems';
+import { azureDevOps } from '../services/azureDevOpsService';
+import { resultKey, sharedLastGoodResults } from '../utils/lastGoodResults';
 
 export interface Query {
     id: string;
@@ -54,18 +56,23 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
                 return;
             }
 
-            // Get query folders and queries
-            const response = await axiosInstance.get(
-                `/${encodeURIComponent(config.defaultProject)}/_apis/wit/queries`,
-                {
-                    params: {
-                        '$depth': 2,
-                        '$expand': 'all'
+            // Get query folders and queries. An empty answer right after a full one is retried,
+            // then the last list is kept.
+            const guardKey = resultKey('queries', config.organizationUrl, config.defaultProject);
+            const { items } = await sharedLastGoodResults.load<any>(guardKey, 'Queries', async () => {
+                const response = await axiosInstance.get(
+                    `/${encodeURIComponent(config.defaultProject!)}/_apis/wit/queries`,
+                    {
+                        params: {
+                            '$depth': 2,
+                            '$expand': 'all'
+                        }
                     }
-                }
-            );
+                );
+                return response.data?.value || [];
+            });
 
-            this.queries = this.parseQueryHierarchy(response.data.value || []);
+            this.queries = this.parseQueryHierarchy(items);
         } catch (error: any) {
             log.error('Failed to load queries:', error?.message || error);
             this.queries = [];
@@ -173,29 +180,15 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
                 return [];
             }
 
-            // Run the query
-            const response = await axiosInstance.get(
-                `/${encodeURIComponent(config.defaultProject)}/_apis/wit/wiql/${query.id}`,
-                { params: { '$top': MAX_IDS_PER_REQUEST } }
-            );
-
-            const workItemRefs = response.data.workItems || [];
-
-            if (workItemRefs.length === 0) {
-                return [];
-            }
-
-            // Get detailed work item information
-            const workItemIds = workItemRefs.slice(0, 200).map((item: any) => item.id).join(',');
-            const detailsResponse = await axiosInstance.get('/_apis/wit/workitems', {
-                params: {
-                    'ids': workItemIds,
-                    'fields': LIST_FIELDS.join(','),
-                    'errorPolicy': 'omit'
-                }
+            // Run the query. An empty answer right after a full one is retried, then the last list is kept.
+            const guardKey = resultKey('query-results', config.organizationUrl, config.defaultProject, query.id);
+            const { items: results } = await sharedLastGoodResults.load<WorkItem>(guardKey, `Query "${query.name}"`, async () => {
+                const response = await axiosInstance.get(
+                    `/${encodeURIComponent(config.defaultProject!)}/_apis/wit/wiql/${query.id}`,
+                    { params: { '$top': MAX_IDS_PER_REQUEST } }
+                );
+                return this.loadQueryWorkItems(response.data?.workItems);
             });
-
-            const results = (detailsResponse.data.value || []).filter((item: any) => item);
             this.queryResults.set(query.id, results);
 
             return results;
@@ -204,6 +197,15 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
             vscode.window.showErrorMessage(`Failed to run query: ${error}`);
             return [];
         }
+    }
+
+    /** Loads the first 200 work items a WIQL answer refers to, in its order. */
+    private loadQueryWorkItems(workItemRefs: Array<{ id?: unknown }> | undefined): Promise<WorkItem[]> {
+        const ids = (workItemRefs || [])
+            .map(ref => ref?.id)
+            .filter((id): id is number => typeof id === 'number')
+            .slice(0, MAX_IDS_PER_REQUEST);
+        return azureDevOps().getWorkItems<WorkItem>(ids, { fields: LIST_FIELDS });
     }
 
     async runCustomQuery(wiql: string): Promise<WorkItem[]> {
@@ -219,28 +221,16 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
                 return [];
             }
 
-            const response = await axiosInstance.post(
-                `/${encodeURIComponent(config.defaultProject)}/_apis/wit/wiql`,
-                { query: wiql },
-                { params: { '$top': MAX_IDS_PER_REQUEST } }
-            );
-
-            const workItemRefs = response.data.workItems || [];
-
-            if (workItemRefs.length === 0) {
-                return [];
-            }
-
-            const workItemIds = workItemRefs.slice(0, 200).map((item: any) => item.id).join(',');
-            const detailsResponse = await axiosInstance.get('/_apis/wit/workitems', {
-                params: {
-                    'ids': workItemIds,
-                    'fields': LIST_FIELDS.join(','),
-                    'errorPolicy': 'omit'
-                }
+            const guardKey = resultKey('custom-query', config.organizationUrl, config.defaultProject, wiql);
+            const { items } = await sharedLastGoodResults.load<WorkItem>(guardKey, 'Custom query', async () => {
+                const response = await axiosInstance.post(
+                    `/${encodeURIComponent(config.defaultProject!)}/_apis/wit/wiql`,
+                    { query: wiql },
+                    { params: { '$top': MAX_IDS_PER_REQUEST } }
+                );
+                return this.loadQueryWorkItems(response.data?.workItems);
             });
-
-            return (detailsResponse.data.value || []).filter((item: any) => item);
+            return items;
         } catch (error) {
             log.error('Failed to run custom query:', error);
             return [];

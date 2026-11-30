@@ -4,6 +4,7 @@ import { AuthenticationManager } from '../authentication/authenticationManager';
 import { WorkItemTypeEnum } from '../models/workItem';
 import { applyLoadError, describeLoadError } from './loadErrors';
 import { azureDevOps } from '../services/azureDevOpsService';
+import { resultKey, sharedLastGoodResults } from '../utils/lastGoodResults';
 import { LIST_FIELDS } from '../utils/workItemBatches';
 import { decorateWorkItemRow } from './workItemTreeItems';
 
@@ -39,13 +40,15 @@ export class BacklogProvider implements vscode.TreeDataProvider<BacklogTreeItem>
 
         try {
             if (!element) {
-                // Get backlog levels
-                const response = await axiosInstance.get(
-                    `/${encodeURIComponent(config.defaultProject)}/${encodeURIComponent(config.defaultTeam)}/_apis/work/backlogs`,
-                    { params: { 'api-version': '7.0' } }
-                );
-                
-                const backlogs = response.data.value || [];
+                // Get backlog levels. An empty answer right after a full one is retried, then the last list is kept.
+                const levelsKey = resultKey('backlog-levels', config.organizationUrl, config.defaultProject, config.defaultTeam);
+                const { items: backlogs } = await sharedLastGoodResults.load<any>(levelsKey, 'Backlog levels', async () => {
+                    const response = await axiosInstance.get(
+                        `/${encodeURIComponent(config.defaultProject!)}/${encodeURIComponent(config.defaultTeam!)}/_apis/work/backlogs`,
+                        { params: { 'api-version': '7.0' } }
+                    );
+                    return response.data?.value || [];
+                });
                 return backlogs.map((backlog: any) => {
                     const item = new BacklogTreeItem(
                         backlog.name,
@@ -58,18 +61,18 @@ export class BacklogProvider implements vscode.TreeDataProvider<BacklogTreeItem>
                 });
             } else if (element.contextValue === 'backlog') {
                 // Get work items for this backlog
-                const response = await axiosInstance.get(
-                    `/${encodeURIComponent(config.defaultProject)}/${encodeURIComponent(config.defaultTeam)}/_apis/work/backlogs/${element.backlogId}/workItems`,
-                    { params: { 'api-version': '7.0' } }
-                );
-
-                const workItemRefs = response.data.workItems || [];
-                if (workItemRefs.length === 0) {
+                const itemsKey = resultKey('backlog-items', config.organizationUrl, config.defaultProject, config.defaultTeam, element.backlogId);
+                const { items: workItems } = await sharedLastGoodResults.load<any>(itemsKey, 'Backlog work items', async () => {
+                    const response = await axiosInstance.get(
+                        `/${encodeURIComponent(config.defaultProject!)}/${encodeURIComponent(config.defaultTeam!)}/_apis/work/backlogs/${element.backlogId}/workItems`,
+                        { params: { 'api-version': '7.0' } }
+                    );
+                    const workItemIds: number[] = (response.data?.workItems || []).slice(0, 100).map((wi: any) => wi.target?.id).filter((id: unknown) => typeof id === 'number');
+                    return azureDevOps().getWorkItems(workItemIds, { fields: LIST_FIELDS });
+                });
+                if (workItems.length === 0) {
                     return [new BacklogTreeItem('No work items', vscode.TreeItemCollapsibleState.None)];
                 }
-
-                const workItemIds: number[] = workItemRefs.slice(0, 100).map((wi: any) => wi.target?.id).filter((id: unknown) => typeof id === 'number');
-                const workItems = await azureDevOps().getWorkItems(workItemIds, { fields: LIST_FIELDS });
                 return workItems.map((item: any) => {
                     const treeItem = decorateWorkItemRow(new BacklogTreeItem('', vscode.TreeItemCollapsibleState.None), item, {
                         iconPath: this.getIconForWorkItemType(item.fields['System.WorkItemType'])

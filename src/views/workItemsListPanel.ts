@@ -5,6 +5,7 @@ import { mapWithConcurrency } from '../utils/workItemBatches';
 import { AuthenticationManager } from '../authentication/authenticationManager';
 import { WorkItem } from '../models/workItem';
 import { azureDevOps } from '../services/azureDevOpsService';
+import { resultKey, sharedLastGoodResults } from '../utils/lastGoodResults';
 import { LIST_FIELDS } from '../utils/workItemBatches';
 import { vendorAssetUri } from '../utils/webviewAssets';
 import { serializeForScript } from '../utils/webviewSecurity';
@@ -221,6 +222,12 @@ export class WorkItemsListPanel {
         }
         try {
             const fresh = await azureDevOps().getWorkItems<WorkItem>(shown, { fields: WorkItemsListPanel.LIST_FIELDS });
+            if (fresh.length === 0) {
+                // Deletions arrive with deleted=true, so an empty answer here is Azure DevOps
+                // dropping items, not the items going away; keep the rows as they are
+                log.warn(`[WorkItemsList] Azure DevOps returned none of the ${shown.length} changed work item(s); keeping the rows as they are`);
+                return;
+            }
             const freshIds = new Set(fresh.map(item => item.id));
             this.workItems = this.workItems
                 .filter(wi => !shown.includes(wi.id) || freshIds.has(wi.id))
@@ -612,8 +619,13 @@ export class WorkItemsListPanel {
             // Build WIQL query
             const wiql = `SELECT [System.Id], [System.Title], [System.State], [System.WorkItemType], [System.AssignedTo], [System.AreaPath], [System.IterationPath], [System.Tags], [Microsoft.VSTS.Common.Priority], [System.ChangedDate], [System.CreatedDate] FROM WorkItems WHERE [System.TeamProject] = @project ORDER BY [System.ChangedDate] DESC`;
 
-            const ids = await azureDevOps().queryWorkItemIds(wiql, maxItems);
-            this.workItems = await azureDevOps().getWorkItems<WorkItem>(ids, { fields: WorkItemsListPanel.LIST_FIELDS });
+            // An empty answer right after a full one is retried, then the last list is kept
+            const guardKey = resultKey('work-items-list', config.organizationUrl, config.defaultProject, maxItems);
+            const result = await sharedLastGoodResults.load<WorkItem>(guardKey, 'Work Items list', async () => {
+                const ids = await azureDevOps().queryWorkItemIds(wiql, maxItems);
+                return azureDevOps().getWorkItems<WorkItem>(ids, { fields: WorkItemsListPanel.LIST_FIELDS });
+            });
+            this.workItems = result.items;
         } catch (error: any) {
             log.error('Failed to load work items:', error?.message || error);
             this.workItems = [];

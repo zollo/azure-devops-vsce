@@ -6,6 +6,7 @@ import { WorkItem, WorkItemTypeEnum, WorkItemStateEnum } from '../models/workIte
 import { CacheManager } from '../utils/cacheManager';
 import { WorkItemEventManager } from '../events/workItemEventManager';
 import { azureDevOps } from '../services/azureDevOpsService';
+import { resultKey, sharedLastGoodResults } from '../utils/lastGoodResults';
 import { applyLoadError, describeLoadError } from './loadErrors';
 import { decorateWorkItemRow, hasChildLinks } from './workItemTreeItems';
 
@@ -212,25 +213,22 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
                 // Ignore console logging errors
             }
 
-            // $top stops Azure DevOps returning thousands of ids when only maxItems are shown
-            const response = await axiosInstance.post(
-                `/${encodeURIComponent(config.defaultProject)}/_apis/wit/wiql`,
-                { query: wiql },
-                { params: { '$top': maxItems } }
-            );
-
-            const workItemRefs = response.data.workItems || [];
-            if (workItemRefs.length === 0) {
-                this.workItems = [];
+            // An empty answer right after a full one is retried, then the last list is kept
+            // (see LastGoodResults), so a flaky response doesn't blank the view
+            const guardKey = resultKey('work-items', config.organizationUrl, config.defaultProject,
+                this.filterState, this.filterType, this.filterAssignedToMe, maxItems);
+            const result = await sharedLastGoodResults.load<WorkItem>(guardKey, 'Work Items view', async () => {
+                // $top stops Azure DevOps returning thousands of ids when only maxItems are shown
+                const ids = await azureDevOps().queryWorkItemIds(wiql, maxItems);
+                // Relations are needed to show which items have children; other expansions are not.
+                // Throws only when every batch failed, so a failure shows as an error, not an empty list.
+                return azureDevOps().getWorkItems<WorkItem>(ids, { expand: 'relations' });
+            });
+            this.workItems = result.items;
+            if (result.stale) {
+                // Not cached, so the next refresh asks Azure DevOps again
                 return;
             }
-
-            // Get detailed work item information (limit to maxItems)
-            const workItemIdsToLoad = workItemRefs.slice(0, maxItems).map((item: any) => item.id);
-
-            // Relations are needed to show which items have children; other expansions are not.
-            // Throws only when every batch failed, so a failure shows as an error, not an empty list.
-            this.workItems = await azureDevOps().getWorkItems(workItemIdsToLoad, { expand: 'relations' });
 
             // Prefetch state categories for all unique work item types
             await this.prefetchStateCategoriesForWorkItems();

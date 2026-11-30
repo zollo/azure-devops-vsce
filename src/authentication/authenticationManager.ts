@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { log } from '../utils/logger';
+import { describeResponse, log } from '../utils/logger';
 import { notifySuccess } from '../utils/notify';
 import axios, { AxiosInstance } from 'axios';
 import { getOrMigratePat } from './patStorage';
@@ -209,7 +209,14 @@ export class AuthenticationManager {
         // Add response interceptor for error handling
         const instance = this.axiosInstance;
         instance.interceptors.response.use(
-            response => response,
+            response => {
+                // At Debug level, show what Azure DevOps sent back (cut to 2000 characters), so an
+                // empty or short answer can be told apart from a view that dropped items.
+                if (log.isDebugEnabled()) {
+                    log.debug(`[Azure DevOps] ${describeResponse(response)} payload:`, response.data);
+                }
+                return response;
+            },
             async error => {
                 const status = error.response?.status;
                 const requestConfig = error.config;
