@@ -22,6 +22,14 @@ export interface GuardedResult<T> {
     stale: boolean;
 }
 
+/** A result that may be the last good list kept after the load failed. */
+export interface KeptResult<T> extends GuardedResult<T> {
+    /** Set when the load failed and `items` is the last good list. */
+    error?: unknown;
+    /** When the kept list was loaded (ms since the epoch); set together with `error`. */
+    savedAt?: number;
+}
+
 export interface LastGoodResultsOptions {
     /** How many empty loads in a row (each already retried) before an empty list is believed. */
     acceptEmptyAfter?: number;
@@ -70,6 +78,26 @@ export class LastGoodResults {
             }
         }
         return this.check(key, label, items);
+    }
+
+    /**
+     * Like `load`, but when the load fails (offline, sign-in expired...) and an earlier load for
+     * `key` had items, returns those items with the error, so the view can keep showing them
+     * under an error row instead of going blank. A failure never counts as an empty answer.
+     * Without earlier items the error is thrown as before.
+     */
+    async loadKeepingLastOnError<T>(key: string, label: string, load: () => Promise<T[]>): Promise<KeptResult<T>> {
+        try {
+            return await this.load(key, label, load);
+        } catch (error) {
+            const entry = this.entries.get(key);
+            if (!entry || entry.items.length === 0) {
+                throw error;
+            }
+            const ageSeconds = Math.round((this.now() - entry.savedAt) / 1000);
+            log.warn(`[Azure DevOps] ${label}: the load failed; keeping the ${entry.items.length} item(s) loaded ${ageSeconds}s ago:`, error);
+            return { items: entry.items as T[], stale: true, error, savedAt: entry.savedAt };
+        }
     }
 
     /**

@@ -57,3 +57,17 @@ test('debug logging is on below Info and off at Info, Off or above', () => {
     setLogChannel(undefined);
     assert.equal(log.isDebugEnabled(), true);
 });
+
+test('long strings are cut and secrets are redacted from log lines', () => {
+    assert.equal(formatLogArg('a'.repeat(3000)).length, 2001);
+    const lines: string[] = [];
+    setLogChannel({ logLevel: 2, debug: (line: string) => lines.push(line) } as never);
+    try {
+        log.debug('payload:', '<input name="__RequestVerificationToken" type="hidden" value="SECRET" /> Bearer abcdefghijkl');
+    } finally {
+        setLogChannel(undefined);
+    }
+    assert.equal(lines.length, 1);
+    assert.ok(!lines[0].includes('SECRET'));
+    assert.ok(!lines[0].includes('abcdefghijkl'));
+});

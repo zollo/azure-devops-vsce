@@ -1,7 +1,7 @@
 import './vscodeMock';
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { describeLoadError } from '../../views/loadErrors';
+import { describeLoadError, staleAge, staleLabel } from '../../views/loadErrors';
 
 test('401 and 403 point to signing in again', () => {
     const expired = describeLoadError({ response: { status: 401 }, message: 'Request failed with status code 401' }, 'sprints');
@@ -26,4 +26,32 @@ test('network failures say Azure DevOps cannot be reached', () => {
 test('handles plain values', () => {
     assert.equal(describeLoadError('boom', 'backlogs').detail, 'boom');
     assert.equal(describeLoadError(undefined, 'backlogs').detail, 'Unknown error');
+});
+
+test('the sign-in page served instead of data points to signing in again', () => {
+    const info = describeLoadError({
+        code: 'ADO_SIGN_IN_PAGE',
+        message: 'Azure DevOps returned its sign-in page instead of data',
+        response: { status: 203, data: { message: 'Azure DevOps returned its sign-in page instead of data' } }
+    }, 'work items');
+    assert.equal(info.label, "Couldn't load work items: sign-in expired");
+    assert.equal(info.signInAgain, true);
+});
+
+test('a failed IPv4 and IPv6 connect reads as a connection problem', () => {
+    const error = Object.assign(new Error('connect ETIMEDOUT 150.171.75.16:443; connect ENETUNREACH 2603:1061:10:2::16:443'), {
+        errors: [Object.assign(new Error('connect ETIMEDOUT'), { code: 'ETIMEDOUT' })]
+    });
+    const info = describeLoadError(error, 'work items');
+    assert.equal(info.label, "Couldn't load work items: can't reach Azure DevOps");
+    assert.match(info.detail, /network or VPN/);
+    assert.equal(info.signInAgain, false);
+});
+
+test('stale labels say how old the kept results are', () => {
+    const info = describeLoadError({ code: 'ETIMEDOUT', message: 'connect ETIMEDOUT' }, 'work items');
+    const now = 10 * 60 * 60_000;
+    assert.equal(staleLabel(info, now - 20_000, now), "Couldn't load work items: can't reach Azure DevOps (showing results from just now)");
+    assert.equal(staleAge(now - 12 * 60_000, now), '12 min ago');
+    assert.equal(staleAge(now - 3 * 60 * 60_000, now), '3 h ago');
 });

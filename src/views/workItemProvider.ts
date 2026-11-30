@@ -7,7 +7,7 @@ import { CacheManager } from '../utils/cacheManager';
 import { WorkItemEventManager } from '../events/workItemEventManager';
 import { azureDevOps } from '../services/azureDevOpsService';
 import { resultKey, sharedLastGoodResults } from '../utils/lastGoodResults';
-import { applyLoadError, describeLoadError } from './loadErrors';
+import { applyLoadError, describeLoadError, staleAge, staleLabel } from './loadErrors';
 import { decorateWorkItemRow, hasChildLinks } from './workItemTreeItems';
 
 export type GroupByOption = 'type' | 'state' | 'assignedTo' | 'sprint' | 'none';
@@ -37,6 +37,10 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
     private eventManager = WorkItemEventManager.getInstance();
     private stateCategoryCache: Map<string, string> = new Map(); // Maps "workItemType:state" -> "category"
     private loadError: unknown;
+    /** When the items shown were loaded, if they are kept from before a failed load. */
+    private staleSince: number | undefined;
+    /** When the items shown were last loaded from Azure DevOps. */
+    private loadedAt: number | undefined;
     private eventRefreshTimer: ReturnType<typeof setTimeout> | undefined;
 
     constructor(context: vscode.ExtensionContext, authenticationManager: AuthenticationManager) {
@@ -164,6 +168,7 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
 
     private async loadWorkItems(): Promise<void> {
         this.loadError = undefined;
+        this.staleSince = undefined;
         if (!this.authenticationManager.isConnected()) {
             this.workItems = [];
             return;
@@ -222,10 +227,11 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
             }
 
             // An empty answer right after a full one is retried, then the last list is kept
-            // (see LastGoodResults), so a flaky response doesn't blank the view
+            // (see LastGoodResults), so a flaky response doesn't blank the view. When the load
+            // fails (offline, sign-in expired), the last list stays visible under an error row.
             const guardKey = resultKey('work-items', config.organizationUrl, config.defaultProject,
                 this.filterState, this.filterType, this.filterAssignedToMe, maxItems);
-            const result = await sharedLastGoodResults.load<WorkItem>(guardKey, 'Work Items view', async () => {
+            const result = await sharedLastGoodResults.loadKeepingLastOnError<WorkItem>(guardKey, 'Work Items view', async () => {
                 // $top stops Azure DevOps returning thousands of ids when only maxItems are shown
                 const ids = await azureDevOps().queryWorkItemIds(wiql, maxItems);
                 // Relations are needed to show which items have children; other expansions are not.
@@ -233,6 +239,11 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
                 return azureDevOps().getWorkItems<WorkItem>(ids, { expand: 'relations' });
             });
             this.workItems = result.items;
+            if (result.error) {
+                this.loadError = result.error;
+                this.staleSince = result.savedAt;
+                return;
+            }
             if (result.stale) {
                 // Not cached, so the next refresh asks Azure DevOps again
                 return;
@@ -243,6 +254,7 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
 
             // Cache the results
             this.cacheManager.set(cacheKey, this.workItems);
+            this.loadedAt = Date.now();
         } catch (error: any) {
             log.error('Failed to load work items:', error?.message || error);
             this.workItems = [];
@@ -258,6 +270,19 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
         try {
             if (!this.authenticationManager.isConnected()) {
                 log.debug('[WorkItemProvider] Not connected to Azure DevOps');
+                // Disconnected after a rejected sign-in or an outage: keep the last items visible
+                // under a row that explains why, instead of an empty view.
+                if (!element && this.workItems.length > 0 && this.authenticationManager.getConfig()?.organizationUrl) {
+                    const label = this.loadedAt !== undefined
+                        ? `Not connected to Azure DevOps (showing results from ${staleAge(this.loadedAt)})`
+                        : 'Not connected to Azure DevOps';
+                    const row = applyLoadError(new WorkItemTreeItem('', vscode.TreeItemCollapsibleState.None), {
+                        label,
+                        detail: 'The sign-in expired or Azure DevOps could not be reached. Sign in again, or wait for the connection to come back.',
+                        signInAgain: true
+                    }, 'azureDevOps.refreshWorkItems');
+                    return [row, ...this.groupWorkItems()];
+                }
                 return [];
             }
 
@@ -265,15 +290,24 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
                 log.debug('[WorkItemProvider] Loading root work items...');
                 await this.loadWorkItems();
 
-                log.debug('[WorkItemProvider] Loaded', this.workItems.length, 'work items');
-
                 if (this.loadError) {
-                    return [applyLoadError(
+                    const info = describeLoadError(this.loadError, 'work items');
+                    const keepItems = this.staleSince !== undefined && this.workItems.length > 0;
+                    const errorRow = applyLoadError(
                         new WorkItemTreeItem('', vscode.TreeItemCollapsibleState.None),
-                        describeLoadError(this.loadError, 'work items'),
+                        keepItems ? { ...info, label: staleLabel(info, this.staleSince!) } : info,
                         'azureDevOps.refreshWorkItems'
-                    )];
+                    );
+                    if (!keepItems) {
+                        log.debug('[WorkItemProvider] Load failed; showing the error');
+                        return [errorRow];
+                    }
+                    // Keep the earlier items visible under the error, rather than blanking the view
+                    log.debug('[WorkItemProvider] Load failed; showing', this.workItems.length, 'work items from the last good load');
+                    return [errorRow, ...this.groupWorkItems()];
                 }
+
+                log.debug('[WorkItemProvider] Loaded', this.workItems.length, 'work items');
 
                 if (this.workItems.length === 0) {
                     const emptyLabel = this.filterAssignedToMe

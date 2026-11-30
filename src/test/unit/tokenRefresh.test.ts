@@ -152,3 +152,74 @@ test('a 401 for a token another request already replaced is retried without anot
     assert.equal(mock.getSessionCalls.length, before, 'no second refresh');
     assert.equal(seen.at(-1), 'Bearer new-token');
 });
+
+/** Answers 200 JSON for `validToken`, and a 203 with the HTML sign-in page for anything else. */
+function adapterServingSignInPage(validToken: string, seen: string[]): AxiosAdapter {
+    return async (config: InternalAxiosRequestConfig) => {
+        const auth = String(config.headers?.Authorization ?? config.headers?.get?.('Authorization') ?? '');
+        seen.push(auth);
+        const ok = auth === `Bearer ${validToken}`;
+        return {
+            data: ok ? { workItems: [{ id: 1 }] } : '<!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head></html>',
+            status: ok ? 200 : 203,
+            statusText: ok ? 'OK' : 'Non-Authoritative Information',
+            headers: { 'content-type': ok ? 'application/json' : 'text/html; charset=utf-8' },
+            config
+        };
+    };
+}
+
+test('a 203 sign-in page is treated as a 401: silent refresh, then one retry', async () => {
+    const manager = await oauthManager('old-token');
+    const seen: string[] = [];
+    manager.getAxiosInstance()!.defaults.adapter = adapterServingSignInPage('new-token', seen);
+    mock.authSession = session('new-token');
+
+    const response = await manager.getAxiosInstance()!.post('/ProdDev/_apis/wit/wiql', { query: 'x' });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.data, { workItems: [{ id: 1 }] });
+    assert.deepEqual(seen, ['Bearer old-token', 'Bearer new-token']);
+});
+
+test('a 203 sign-in page that a refresh cannot fix fails as an auth failure, never as an empty answer', async () => {
+    const manager = await oauthManager('old-token');
+    const seen: string[] = [];
+    manager.getAxiosInstance()!.defaults.adapter = adapterServingSignInPage('something-else', seen);
+    let failures = 0;
+    manager.onDidDetectAuthFailure(() => failures++);
+
+    await assert.rejects(manager.getAxiosInstance()!.post('/ProdDev/_apis/wit/wiql', { query: 'x' }), (error: any) => {
+        assert.equal(error.code, 'ADO_SIGN_IN_PAGE');
+        assert.equal(error.response.status, 203);
+        return true;
+    });
+    assert.equal(failures, 1);
+    assert.equal(manager.isConnected(), false);
+});
+
+test('requests ask Azure DevOps for a 401 instead of the sign-in page', async () => {
+    const manager = await oauthManager('token');
+    let header: unknown;
+    manager.getAxiosInstance()!.defaults.adapter = async (config) => {
+        header = config.headers?.get?.('X-TFS-FedAuthRedirect') ?? (config.headers as any)?.['X-TFS-FedAuthRedirect'];
+        return { data: {}, status: 200, statusText: 'OK', headers: {}, config };
+    };
+    await manager.getAxiosInstance()!.get('/_apis/projects');
+    assert.equal(header, 'Suppress');
+});
+
+test('a network failure is reported once per request and passed on', async () => {
+    const manager = await oauthManager('token');
+    manager.getAxiosInstance()!.defaults.adapter = async (config) => {
+        throw Object.assign(new Error('connect ETIMEDOUT 150.171.75.16:443'), { code: 'ETIMEDOUT', config, isAxiosError: true });
+    };
+    let networkFailures = 0;
+    let authFailures = 0;
+    manager.onDidDetectNetworkFailure(() => networkFailures++);
+    manager.onDidDetectAuthFailure(() => authFailures++);
+
+    await assert.rejects(manager.getAxiosInstance()!.get('/_apis/projects'), /ETIMEDOUT/);
+    assert.equal(networkFailures, 1);
+    assert.equal(authFailures, 0);
+});
