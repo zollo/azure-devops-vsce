@@ -4,6 +4,7 @@ import { notifySuccess } from '../utils/notify';
 import axios, { AxiosInstance } from 'axios';
 import { getOrMigratePat } from './patStorage';
 import { classifyProbeStatus, ProbeResult } from './connectionMonitor';
+import { isAuthFailure, isNetworkError, isSignInPageResponse, signInPageError, summarizePayload } from '../utils/httpErrors';
 
 export interface AzureDevOpsConfig {
     organizationUrl: string;
@@ -36,6 +37,9 @@ export class AuthenticationManager {
     private readonly onDidDetectAuthFailureEmitter = new vscode.EventEmitter<void>();
     /** Fires when a request was rejected as unauthorized and a silent refresh did not fix it. */
     public readonly onDidDetectAuthFailure = this.onDidDetectAuthFailureEmitter.event;
+    private readonly onDidDetectNetworkFailureEmitter = new vscode.EventEmitter<void>();
+    /** Fires when a request got no answer at all (offline, DNS failure, timeout). */
+    public readonly onDidDetectNetworkFailure = this.onDidDetectNetworkFailureEmitter.event;
     private refreshInFlight: Promise<boolean> | undefined;
 
     constructor(context: vscode.ExtensionContext) {
@@ -174,7 +178,9 @@ export class AuthenticationManager {
         this.axiosInstance = axios.create({
             baseURL: this.config.organizationUrl,
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                // Ask for a 401 instead of a 203 with the HTML sign-in page when the token isn't accepted
+                'X-TFS-FedAuthRedirect': 'Suppress'
             }
         });
 
@@ -208,49 +214,61 @@ export class AuthenticationManager {
 
         // Add response interceptor for error handling
         const instance = this.axiosInstance;
+        const handleError = async (error: any) => {
+            const status = error.response?.status;
+            const requestConfig = error.config;
+            if (isAuthFailure(error)) {
+                // An expired OAuth token can usually be replaced silently; retry once with the new one.
+                if (requestConfig && !requestConfig._adoAuthRetried) {
+                    requestConfig._adoAuthRetried = true;
+                    // Another request may already have refreshed the token after this one was sent.
+                    const sentHeader = typeof requestConfig.headers?.get === 'function'
+                        ? requestConfig.headers.get('Authorization')
+                        : requestConfig.headers?.Authorization;
+                    const currentToken = this.getActiveAccessToken();
+                    const alreadyReplaced = !!currentToken && sentHeader !== this.getAuthorizationHeader(currentToken);
+                    const refreshed = alreadyReplaced || await this.refreshSessionSilently();
+                    if (refreshed) {
+                        if (requestConfig.headers && typeof requestConfig.headers.delete === 'function') {
+                            requestConfig.headers.delete('Authorization');
+                        } else if (requestConfig.headers) {
+                            delete requestConfig.headers.Authorization;
+                        }
+                        return instance.request(requestConfig);
+                    }
+                }
+                // Leave the prompt to the connection monitor, so a burst of failing
+                // requests produces one notification instead of one per request.
+                this.connectionStatus.isConnected = false;
+                this.onDidDetectAuthFailureEmitter.fire();
+            } else if (status === 400) {
+                log.error('Bad request:', summarizePayload(error.response?.data));
+            } else if (status === 404) {
+                log.error('Resource not found:', error.config?.url);
+            } else if (isNetworkError(error)) {
+                // Let the connection monitor confirm the outage and show it, instead of
+                // every view reporting it on its own.
+                this.onDidDetectNetworkFailureEmitter.fire();
+            }
+            return Promise.reject(error);
+        };
         instance.interceptors.response.use(
             response => {
-                // At Debug level, show what Azure DevOps sent back (cut to 2000 characters), so an
-                // empty or short answer can be told apart from a view that dropped items.
+                // At Debug level, show what Azure DevOps sent back (JSON cut to 2000 characters, HTML
+                // summarised, secrets redacted), so an empty or short answer can be told apart from a
+                // view that dropped items.
                 if (log.isDebugEnabled()) {
-                    log.debug(`[Azure DevOps] ${describeResponse(response)} payload:`, response.data);
+                    log.debug(`[Azure DevOps] ${describeResponse(response)} payload:`, summarizePayload(response.data));
+                }
+                // A token Azure DevOps no longer accepts can get its HTML sign-in page with a 203
+                // instead of a 401. Treat it as the 401 it is, never as an empty answer.
+                if (isSignInPageResponse(response)) {
+                    log.warn(`[Azure DevOps] ${describeResponse(response)} returned the sign-in page; treating it as an expired sign-in`);
+                    return handleError(signInPageError(response));
                 }
                 return response;
             },
-            async error => {
-                const status = error.response?.status;
-                const requestConfig = error.config;
-                if (status === 401) {
-                    // An expired OAuth token can usually be replaced silently; retry once with the new one.
-                    if (requestConfig && !requestConfig._adoAuthRetried) {
-                        requestConfig._adoAuthRetried = true;
-                        // Another request may already have refreshed the token after this one was sent.
-                        const sentHeader = typeof requestConfig.headers?.get === 'function'
-                            ? requestConfig.headers.get('Authorization')
-                            : requestConfig.headers?.Authorization;
-                        const currentToken = this.getActiveAccessToken();
-                        const alreadyReplaced = !!currentToken && sentHeader !== this.getAuthorizationHeader(currentToken);
-                        const refreshed = alreadyReplaced || await this.refreshSessionSilently();
-                        if (refreshed) {
-                            if (requestConfig.headers && typeof requestConfig.headers.delete === 'function') {
-                                requestConfig.headers.delete('Authorization');
-                            } else if (requestConfig.headers) {
-                                delete requestConfig.headers.Authorization;
-                            }
-                            return instance.request(requestConfig);
-                        }
-                    }
-                    // Leave the prompt to the connection monitor, so a burst of failing
-                    // requests produces one notification instead of one per request.
-                    this.connectionStatus.isConnected = false;
-                    this.onDidDetectAuthFailureEmitter.fire();
-                } else if (status === 400) {
-                    log.error('Bad request:', error.response?.data);
-                } else if (status === 404) {
-                    log.error('Resource not found:', error.config?.url);
-                }
-                return Promise.reject(error);
-            }
+            handleError
         );
     }
 
@@ -321,12 +339,15 @@ export class AuthenticationManager {
         }
         try {
             const response = await axios.get(`${this.config.organizationUrl}/_apis/connectionData`, {
-                headers: this.getAuthHeaders(token),
+                headers: { ...this.getAuthHeaders(token), 'X-TFS-FedAuthRedirect': 'Suppress' },
                 params: { 'api-version': '7.1-preview.1' },
                 timeout: timeoutMs,
                 maxRedirects: 0,
                 validateStatus: () => true
             });
+            if (isSignInPageResponse(response)) {
+                return 'unauthorized';
+            }
             return classifyProbeStatus(response.status);
         } catch {
             // Network error, DNS failure or timeout.

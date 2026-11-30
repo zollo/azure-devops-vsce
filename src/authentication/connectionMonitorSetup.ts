@@ -72,6 +72,7 @@ export function startConnectionMonitor(
     context.subscriptions.push(
         { dispose: () => monitor.stop() },
         authManager.onDidDetectAuthFailure(() => monitor.reportAuthFailure()),
+        authManager.onDidDetectNetworkFailure(() => monitor.reportNetworkFailure()),
         authManager.onDidChangeSession((session) => {
             if (!session) {
                 monitor.reset();

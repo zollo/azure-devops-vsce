@@ -1,4 +1,5 @@
 import type * as vscode from 'vscode';
+import { redactSecrets } from './httpErrors';
 
 /**
  * Extension logging. Messages go to the "Azure DevOps" output channel, where the person can
@@ -14,10 +15,13 @@ export function setLogChannel(logChannel: vscode.LogOutputChannel | undefined): 
 
 const MAX_DETAIL = 2000;
 
-/** Formats one log argument. Axios errors are summarised so tokens in request headers never reach the log. */
+/**
+ * Formats one log argument. Axios errors are summarised so tokens in request headers never reach
+ * the log, and long strings (such as a response body) are cut to 2000 characters.
+ */
 export function formatLogArg(value: unknown): string {
     if (typeof value === 'string') {
-        return value;
+        return value.length > MAX_DETAIL ? `${value.slice(0, MAX_DETAIL)}…` : value;
     }
     const err = value as any;
     if (err && (err.isAxiosError || (err.config && err.response !== undefined))) {
@@ -41,8 +45,9 @@ export function formatLogArg(value: unknown): string {
     }
 }
 
+/** Joins the arguments into one line, with tokens, nonces and authorization headers redacted. */
 function format(args: unknown[]): string {
-    return args.map(formatLogArg).join(' ');
+    return redactSecrets(args.map(formatLogArg).join(' '));
 }
 
 /** VS Code's LogLevel.Debug. The enum lives in the `vscode` module, which tests don't load. */

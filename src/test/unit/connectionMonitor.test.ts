@@ -290,3 +290,15 @@ test('after reset() a new check does not reuse the stale in-flight one', async (
     assert.equal(await h.monitor.check(0), 'connected');
     assert.equal(calls, 2);
 });
+
+test('a burst of network failures from requests probes once and shows offline', async () => {
+    const h = createHarness();
+    h.probes.push('unreachable');
+    h.monitor.reportNetworkFailure();
+    h.monitor.reportNetworkFailure();
+    h.monitor.reportNetworkFailure();
+    await flush();
+    assert.equal(h.probeCalls, 1);
+    assert.equal(h.monitor.getHealth(), 'offline');
+    assert.equal(h.promptCalls, 0);
+});

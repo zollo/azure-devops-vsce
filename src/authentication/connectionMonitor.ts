@@ -162,6 +162,14 @@ export class ConnectionMonitor {
         void this.check(0);
     }
 
+    /**
+     * A regular request got no answer (offline, DNS failure, timeout). Checks now, unless a
+     * check ran within the last `minCheckSpacingMs`, so a burst of failures probes once.
+     */
+    public reportNetworkFailure(): void {
+        void this.check();
+    }
+
     private async tick(): Promise<void> {
         this.timer = undefined;
         if (!this.running) {

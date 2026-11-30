@@ -82,3 +82,36 @@ test('result keys are lower case and keep empty parts', () => {
     assert.equal(resultKey('work-items', 'https://dev.azure.com/Org', 'Proj', null, undefined, true, 200),
         'work-items|https://dev.azure.com/org|proj|||true|200');
 });
+
+test('a failed load keeps the last good list and returns the error with its age', async () => {
+    const failure = new Error('connect ETIMEDOUT');
+    const { guard, load } = setup([[1, 2], failure]);
+    await guard.load('k', 'view', load);
+
+    const kept = await guard.loadKeepingLastOnError('k', 'view', load);
+    assert.deepEqual(kept.items, [1, 2]);
+    assert.equal(kept.stale, true);
+    assert.equal(kept.error, failure);
+    assert.equal(typeof kept.savedAt, 'number');
+});
+
+test('a failed load with nothing to keep throws', async () => {
+    const failure = new Error('sign-in page');
+    const { guard, load } = setup([failure]);
+    await assert.rejects(guard.loadKeepingLastOnError('k', 'view', load), failure);
+});
+
+test('failed loads never count towards believing an empty answer', async () => {
+    const failure = new Error('sign-in page');
+    // full, then failures, then one empty load (and its retry): still only the first empty in a row
+    const { guard, load } = setup([[1], failure, failure, failure, [], []]);
+    await guard.load('k', 'view', load);
+    for (let i = 0; i < 3; i++) {
+        const kept = await guard.loadKeepingLastOnError('k', 'view', load);
+        assert.deepEqual(kept.items, [1]);
+    }
+    const afterEmpty = await guard.loadKeepingLastOnError('k', 'view', load);
+    assert.deepEqual(afterEmpty.items, [1]);
+    assert.equal(afterEmpty.stale, true);
+    assert.equal(afterEmpty.error, undefined);
+});
