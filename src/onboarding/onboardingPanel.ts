@@ -7,7 +7,7 @@ import axios from 'axios';
 import { ARM_SCOPE, AZURE_DEVOPS_SCOPE, Hints, HttpGet, parseAzureReposRemote, RemoteInfo, remoteUrlsFromGitConfig } from './discovery';
 import { MicrosoftSession, OnboardingController, OnboardingResult, WebviewMessage } from './onboardingController';
 import { vendorAssetUri } from '../utils/webviewAssets';
-import { decideStartupView, LAST_SHOWN_RELEASE_KEY, RELEASE_NOTES, releaseId, StartupView } from './releaseNotes';
+import { buildReleaseNotes, decideStartupView, LAST_SHOWN_RELEASE_KEY, ReleaseNotes, releaseId, StartupView } from './releaseNotes';
 
 /** globalState key: the user chose "Skip setup", so don't open the wizard on startup again. */
 export const ONBOARDING_DISMISSED_KEY = 'azureDevOps.onboarding.dismissed';
@@ -29,8 +29,9 @@ export class OnboardingPanel {
 
     /** Opens the wizard (or only What's new), or focuses the tab if it is already open. */
     public static show(context: vscode.ExtensionContext, onConfigured: () => Promise<void>, mode: 'onboarding' | 'whatsNew' = 'onboarding'): void {
+        const release = OnboardingPanel.releaseNotes(context);
         // Both views include the release highlights, so this release counts as shown.
-        void context.globalState.update(LAST_SHOWN_RELEASE_KEY, releaseId(RELEASE_NOTES));
+        void context.globalState.update(LAST_SHOWN_RELEASE_KEY, releaseId(release));
         if (OnboardingPanel.current) {
             OnboardingPanel.current.controller.showMode(mode);
             OnboardingPanel.current.panel.reveal(vscode.ViewColumn.One);
@@ -46,7 +47,7 @@ export class OnboardingPanel {
             ]
         });
         panel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'icon.png');
-        OnboardingPanel.current = new OnboardingPanel(panel, context, onConfigured, mode);
+        OnboardingPanel.current = new OnboardingPanel(panel, context, onConfigured, mode, release);
     }
 
     /** What to open on startup: the wizard for new or empty configurations, What's new once per release otherwise. */
@@ -56,14 +57,30 @@ export class OnboardingPanel {
             configured: !!organizationUrl.trim(),
             onboardingDismissed: context.globalState.get<boolean>(ONBOARDING_DISMISSED_KEY, false),
             lastShownRelease: context.globalState.get<string>(LAST_SHOWN_RELEASE_KEY)
-        });
+        }, OnboardingPanel.releaseNotes(context));
+    }
+
+    /**
+     * The running version's notes, from package.json and the CHANGELOG.md shipped in the VSIX,
+     * covering every release since the one whose notes were last shown.
+     */
+    public static releaseNotes(context: vscode.ExtensionContext): ReleaseNotes {
+        const version = String(context.extension?.packageJSON?.version ?? '');
+        let changelog: string | undefined;
+        try {
+            changelog = fs.readFileSync(path.join(context.extensionPath, 'CHANGELOG.md'), 'utf8');
+        } catch (error) {
+            log.debug(`[Onboarding] Couldn't read CHANGELOG.md: ${error}`);
+        }
+        return buildReleaseNotes(version, changelog, context.globalState.get<string>(LAST_SHOWN_RELEASE_KEY));
     }
 
     private constructor(
         private readonly panel: vscode.WebviewPanel,
         private readonly context: vscode.ExtensionContext,
         private readonly onConfigured: () => Promise<void>,
-        mode: 'onboarding' | 'whatsNew'
+        mode: 'onboarding' | 'whatsNew',
+        release: ReleaseNotes
     ) {
         this.controller = new OnboardingController({
             signInMicrosoft: tenant => this.signInMicrosoft(tenant),
@@ -77,7 +94,7 @@ export class OnboardingPanel {
                 void this.panel.webview.postMessage({ type: 'state', state });
             },
             log: message => log.debug(`[Onboarding] ${message}`)
-        }, { release: RELEASE_NOTES, startWith: mode });
+        }, { release, startWith: mode });
 
         panel.webview.html = this.getHtml(panel.webview);
         panel.webview.onDidReceiveMessage((message: WebviewMessage | { type: 'runCommand'; command?: string }) => {

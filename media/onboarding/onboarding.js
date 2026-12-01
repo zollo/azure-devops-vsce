@@ -143,7 +143,7 @@
     function highlight(/** @type {any} */ item, compact = false) {
         return h(compact ? 'div' : 'li', { className: compact ? 'highlight compact' : 'feature highlight' },
             icon(String(item.icon || 'sparkle').replace(/[^a-z0-9-]/g, '')),
-            h('div', {}, h('h3', {}, item.title), h('p', {}, item.text)));
+            h('div', {}, h('h3', {}, item.title), item.text ? h('p', {}, item.text) : null));
     }
 
     /** The release highlights as a compact list, for the welcome step. */
@@ -161,7 +161,12 @@
         const release = state.release || { version: version, highlights: [] };
         const run = (/** @type {string} */ command) => send({ type: 'runCommand', command });
         return [
-            header('What\u2019s new in ADO Boards', `Version ${release.version}. Here\u2019s what changed since your last update.`),
+            header('What\u2019s new in ADO Boards', release.since
+                ? `Version ${release.version}. Here\u2019s what changed since ${release.since}.`
+                : `Version ${release.version}. Here\u2019s what changed in this release.`),
+            release.highlights.length
+                ? null
+                : h('p', { className: 'muted' }, 'See the release notes for the changes in this version.'),
             KIND_TITLES.map(([kind, title]) => {
                 const items = release.highlights.filter((/** @type {any} */ item) => item.kind === kind);
                 return items.length

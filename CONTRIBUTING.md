@@ -72,10 +72,10 @@ Releases are automated with [release-please](https://github.com/googleapis/relea
    bumps `package.json` and adds the merged commits to `CHANGELOG.md`. Edit the CHANGELOG on
    that branch if you want to reword entries; release-please keeps your edits only until the
    next push to `main`, so make final edits just before merging.
-2. Before merging it, update `RELEASE_NOTES` in `src/onboarding/releaseNotes.ts` (version and a
-   few highlights) in a normal pull request if the release deserves an announcement. A new
-   version shows What's New once to everyone with a configuration; new users see the highlights
-   in Get Started.
+2. What's New needs no extra step: it shows the running version and builds its highlights
+   from the `CHANGELOG.md` shipped in the VSIX (Added, Changed and Fixed entries since the
+   version the user last saw). Each new version shows it once to everyone with a
+   configuration; new users see the highlights in Get Started. Word changelog entries for users.
 3. Merge the release pull request. That tags `vX.Y.Z`, creates the GitHub Release with the
    changelog notes, and starts the Release workflow, which builds and tests the VSIX and
    attaches it. The Marketplace is skipped unless the repository variable
@@ -96,8 +96,7 @@ gives a cleaner changelog.
 
 1. Update `version` in `package.json` and `.release-please-manifest.json`, and add a CHANGELOG
    entry dated today, as `## [X.Y.Z] - YYYY-MM-DD` (the Release workflow checks for this).
-2. Update `RELEASE_NOTES` in `src/onboarding/releaseNotes.ts` (What's New).
-3. Merge to `main`, then push a tag `vX.Y.Z`. The Release workflow builds the VSIX, creates the
+2. Merge to `main`, then push a tag `vX.Y.Z`. The Release workflow builds the VSIX, creates the
    GitHub Release and publishes to the Marketplace (see `.github/workflows/release.yml` for setup).
    If a publish step fails, re-run the workflow: it reuses the existing GitHub Release and its VSIX.
    To make a GitHub Release without publishing to the Marketplace, run the Release workflow from

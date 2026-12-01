@@ -25,7 +25,7 @@ import {
     Team,
     Tenant
 } from './discovery';
-import { RELEASE_NOTES, ReleaseNotes } from './releaseNotes';
+import { ReleaseNotes } from './releaseNotes';
 
 export type AuthMethod = 'microsoft' | 'pat';
 export type Step = 'whatsNew' | 'welcome' | 'signingIn' | 'pat' | 'review' | 'saving' | 'done';
@@ -96,7 +96,7 @@ export interface OnboardingState {
     patOrganizationHint?: string;
 }
 
-export function initialState(release: ReleaseNotes = RELEASE_NOTES, step: Step = 'welcome'): OnboardingState {
+export function initialState(release: ReleaseNotes = { version: '', highlights: [] }, step: Step = 'welcome'): OnboardingState {
     return {
         step,
         release,
