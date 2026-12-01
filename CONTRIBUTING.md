@@ -1,6 +1,6 @@
-# Contributing to ADO Boards
+# Contributing to Boardline
 
-Thanks for helping out. ADO Boards is a community-maintained fork of
+Thanks for helping out. Boardline is a community-maintained fork of
 [Azure DevOps Boards](https://github.com/dammyboss/azure-devops-vsce) by Damilola Onadeinde.
 
 ## Getting started

@@ -7,7 +7,7 @@ import { StatusBarManager } from '../utils/statusBarManager';
 const FOCUS_RECHECK_AGE_MS = 60_000;
 
 function readIntervalMs(): number {
-    const seconds = vscode.workspace.getConfiguration('azureDevOps').get<number>('connectionCheckInterval', 120);
+    const seconds = vscode.workspace.getConfiguration('boardline').get<number>('connectionCheckInterval', 120);
     return Math.max(0, seconds) * 1000;
 }
 
@@ -52,7 +52,7 @@ export function startConnectionMonitor(
         if (!await authManager.autoConnect()) {
             return 'unreachable';
         }
-        vscode.commands.executeCommand('setContext', 'azureDevOps.connected', true);
+        vscode.commands.executeCommand('setContext', 'boardline.connected', true);
         refreshViews();
         return 'ok';
     };
@@ -88,13 +88,13 @@ export function startConnectionMonitor(
             }
         }),
         vscode.workspace.onDidChangeConfiguration((e) => {
-            if (e.affectsConfiguration('azureDevOps.connectionCheckInterval')) {
+            if (e.affectsConfiguration('boardline.connectionCheckInterval')) {
                 monitor.setInterval(readIntervalMs());
             }
         }),
-        vscode.commands.registerCommand('azureDevOps.checkConnection', async () => {
+        vscode.commands.registerCommand('boardline.checkConnection', async () => {
             if (!authManager.getConfig()?.organizationUrl) {
-                await vscode.commands.executeCommand('azureDevOps.connect');
+                await vscode.commands.executeCommand('boardline.connect');
                 return;
             }
             const health = await monitor.check(0);
@@ -105,9 +105,9 @@ export function startConnectionMonitor(
             }
             // authExpired already shows the sign-in prompt once.
         }),
-        vscode.commands.registerCommand('azureDevOps.reauthenticate', async () => {
+        vscode.commands.registerCommand('boardline.reauthenticate', async () => {
             if (!authManager.getConfig()?.organizationUrl) {
-                await vscode.commands.executeCommand('azureDevOps.connect');
+                await vscode.commands.executeCommand('boardline.connect');
                 return;
             }
             await monitor.reauthenticate();

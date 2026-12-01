@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in ADO Boards isn't working
+description: Something in Boardline isn't working
 labels: [bug]
 body:
   - type: markdown
@@ -22,7 +22,7 @@ body:
   - type: input
     id: extension-version
     attributes:
-      label: ADO Boards version
+      label: Boardline version
       placeholder: e.g. 0.3.0
     validations:
       required: true

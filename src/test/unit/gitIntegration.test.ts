@@ -25,7 +25,7 @@ async function lastMessage(root: string): Promise<string> {
 beforeEach(() => {
     resetMock();
     // notifySuccess uses the status bar, which the mock doesn't have.
-    mock.settings['azureDevOps.showNotifications'] = false;
+    mock.settings['boardline.showNotifications'] = false;
 });
 
 after(() => {

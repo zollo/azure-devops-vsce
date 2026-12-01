@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement to ADO Boards
+description: Suggest an improvement to Boardline
 labels: [enhancement]
 body:
   - type: textarea

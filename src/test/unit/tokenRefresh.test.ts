@@ -42,7 +42,7 @@ function adapterAccepting(validToken: string, seen: string[]): AxiosAdapter {
 }
 
 async function oauthManager(initialToken: string): Promise<AuthenticationManager> {
-    mock.settings = { 'azureDevOps.authenticationMethod': 'oauth', 'azureDevOps.organizationUrl': ORG };
+    mock.settings = { 'boardline.authenticationMethod': 'oauth', 'boardline.organizationUrl': ORG };
     mock.authSession = session(initialToken);
     const manager = new AuthenticationManager(fakeContext({ 'ado-session-id': 'ms-session' }));
     // The constructor loads configuration asynchronously.
@@ -108,7 +108,7 @@ test('concurrent 401s share one silent refresh', async () => {
 });
 
 test('a PAT is not refreshable unless it was replaced in secret storage', async () => {
-    mock.settings = { 'azureDevOps.authenticationMethod': 'pat', 'azureDevOps.organizationUrl': ORG };
+    mock.settings = { 'boardline.authenticationMethod': 'pat', 'boardline.organizationUrl': ORG };
     const secrets: Record<string, string> = { 'ado-pat': 'pat-1' };
     const manager = new AuthenticationManager(fakeContext(secrets));
     for (let i = 0; i < 20 && !manager.getAxiosInstance(); i++) {

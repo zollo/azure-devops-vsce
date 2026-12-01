@@ -27,7 +27,7 @@ import {
     resolveVisibleColumns
 } from './workItemsColumns';
 
-/** Setting (under azureDevOps.) that holds the columns shown in the Work Items view. */
+/** Setting (under boardline.) that holds the columns shown in the Work Items view. */
 const COLUMNS_SETTING = 'workItemsView.columns';
 
 export class WorkItemsListPanel {
@@ -87,7 +87,7 @@ export class WorkItemsListPanel {
 
         // Keep the table in step when the columns setting is changed outside the view
         vscode.workspace.onDidChangeConfiguration(e => {
-            if (!e.affectsConfiguration(`azureDevOps.${COLUMNS_SETTING}`)) {
+            if (!e.affectsConfiguration(`boardline.${COLUMNS_SETTING}`)) {
                 return;
             }
             const next = WorkItemsListPanel._readColumnsSetting();
@@ -113,14 +113,14 @@ export class WorkItemsListPanel {
                 switch (message.command) {
                     case 'openWorkItem':
                         if (message.id) {
-                            vscode.commands.executeCommand('azureDevOps.viewWorkItemDetails', message.id);
+                            vscode.commands.executeCommand('boardline.viewWorkItemDetails', message.id);
                         }
                         break;
                     case 'refresh':
                         await this._loadAndRender();
                         break;
                     case 'createWorkItem':
-                        vscode.commands.executeCommand('azureDevOps.createWorkItem');
+                        vscode.commands.executeCommand('boardline.createWorkItem');
                         break;
                     case 'changeState':
                         if (message.id) {
@@ -244,7 +244,7 @@ export class WorkItemsListPanel {
 
     private static _readColumnsSetting(): WorkItemColumnId[] {
         return resolveVisibleColumns(
-            vscode.workspace.getConfiguration('azureDevOps').get<unknown>(COLUMNS_SETTING)
+            vscode.workspace.getConfiguration('boardline').get<unknown>(COLUMNS_SETTING)
         );
     }
 
@@ -252,7 +252,7 @@ export class WorkItemsListPanel {
         const next = resolveVisibleColumns(columns);
         this._columns = next;
         try {
-            await vscode.workspace.getConfiguration('azureDevOps').update(COLUMNS_SETTING, next, vscode.ConfigurationTarget.Global);
+            await vscode.workspace.getConfiguration('boardline').update(COLUMNS_SETTING, next, vscode.ConfigurationTarget.Global);
         } catch (error: any) {
             vscode.window.showErrorMessage(`Failed to save column choice: ${error?.message || error}`);
         }
@@ -614,7 +614,7 @@ export class WorkItemsListPanel {
                 return;
             }
 
-            const maxItems = vscode.workspace.getConfiguration('azureDevOps').get<number>('maxWorkItemsToLoad', 200);
+            const maxItems = vscode.workspace.getConfiguration('boardline').get<number>('maxWorkItemsToLoad', 200);
 
             // Build WIQL query
             const wiql = `SELECT [System.Id], [System.Title], [System.State], [System.WorkItemType], [System.AssignedTo], [System.AreaPath], [System.IterationPath], [System.Tags], [Microsoft.VSTS.Common.Priority], [System.ChangedDate], [System.CreatedDate] FROM WorkItems WHERE [System.TeamProject] = @project ORDER BY [System.ChangedDate] DESC`;

@@ -35,7 +35,7 @@ test('defaults match the columns the view showed before columns were configurabl
 
 test('the package.json setting lists every column and the same defaults', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'package.json'), 'utf8'));
-    const setting = pkg.contributes.configuration.properties['azureDevOps.workItemsView.columns'];
+    const setting = pkg.contributes.configuration.properties['boardline.workItemsView.columns'];
     assert.ok(setting, 'setting is contributed');
     assert.deepEqual(setting.items.enum, [...WORK_ITEM_COLUMN_IDS]);
     assert.equal(setting.items.enumDescriptions.length, WORK_ITEM_COLUMN_IDS.length);

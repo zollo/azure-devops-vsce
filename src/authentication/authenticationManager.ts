@@ -48,7 +48,7 @@ export class AuthenticationManager {
     }
 
     public getConfiguredAuthenticationMethod(): 'oauth' | 'pat' {
-        const config = vscode.workspace.getConfiguration('azureDevOps');
+        const config = vscode.workspace.getConfiguration('boardline');
         return config.get<'oauth' | 'pat'>('authenticationMethod', 'oauth');
     }
 
@@ -73,7 +73,7 @@ export class AuthenticationManager {
     }
 
     private async clearLegacyPatSetting(): Promise<void> {
-        const rootConfig = vscode.workspace.getConfiguration('azureDevOps');
+        const rootConfig = vscode.workspace.getConfiguration('boardline');
         const inspection = rootConfig.inspect<string>('personalAccessToken');
         const updates: Thenable<void>[] = [];
 
@@ -87,7 +87,7 @@ export class AuthenticationManager {
         if (inspection?.workspaceFolderValue !== undefined) {
             const folders = vscode.workspace.workspaceFolders ?? [];
             for (const folder of folders) {
-                const folderConfig = vscode.workspace.getConfiguration('azureDevOps', folder.uri);
+                const folderConfig = vscode.workspace.getConfiguration('boardline', folder.uri);
                 updates.push(folderConfig.update('personalAccessToken', undefined, vscode.ConfigurationTarget.WorkspaceFolder));
             }
         }
@@ -103,14 +103,14 @@ export class AuthenticationManager {
         return getOrMigratePat(
             this.context.secrets,
             AuthenticationManager.PAT_SECRET_KEY,
-            () => vscode.workspace.getConfiguration('azureDevOps').get<string>('personalAccessToken', ''),
+            () => vscode.workspace.getConfiguration('boardline').get<string>('personalAccessToken', ''),
             () => this.clearLegacyPatSetting()
         );
     }
 
     private async loadConfiguration(): Promise<void> {
         try {
-            const workspaceConfig = vscode.workspace.getConfiguration('azureDevOps');
+            const workspaceConfig = vscode.workspace.getConfiguration('boardline');
             const authenticationMethod = this.getConfiguredAuthenticationMethod();
             const organizationUrl = workspaceConfig.get<string>('organizationUrl', '').replace(/\/+$/, '');
             const personalAccessToken = authenticationMethod === 'pat'
@@ -388,7 +388,7 @@ export class AuthenticationManager {
             if (!this.axiosInstance) {
                 await this.loadConfiguration();
             }
-            vscode.commands.executeCommand('setContext', 'azureDevOps.signedIn', true);
+            vscode.commands.executeCommand('setContext', 'boardline.signedIn', true);
             return true;
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
@@ -481,7 +481,7 @@ export class AuthenticationManager {
             const authenticationMethod = this.getConfiguredAuthenticationMethod();
 
             if (authenticationMethod === 'pat') {
-                const config = vscode.workspace.getConfiguration('azureDevOps');
+                const config = vscode.workspace.getConfiguration('boardline');
                 let personalAccessToken = await this.getOrMigratePat();
                 let organizationUrl = config.get<string>('organizationUrl', '').trim().replace(/\/+$/, '');
 
@@ -531,9 +531,9 @@ export class AuthenticationManager {
                     defaultTeam: config.get<string>('defaultTeam', '')
                 };
                 this.createAxiosInstance();
-                vscode.commands.executeCommand('setContext', 'azureDevOps.signedIn', true);
+                vscode.commands.executeCommand('setContext', 'boardline.signedIn', true);
                 notifySuccess('PAT authentication configured. Opening setup wizard...');
-                await vscode.commands.executeCommand('azureDevOps.setupWizard');
+                await vscode.commands.executeCommand('boardline.setupWizard');
                 return true;
             }
 
@@ -565,11 +565,11 @@ export class AuthenticationManager {
                 this.session = session;
                 await this.context.secrets.store('ado-session-id', this.session.id);
                 this.onDidChangeSessionEmitter.fire(this.session);
-                vscode.commands.executeCommand('setContext', 'azureDevOps.signedIn', true);
+                vscode.commands.executeCommand('setContext', 'boardline.signedIn', true);
                 notifySuccess('Successfully signed in! Opening setup wizard...');
                 
                 // Show setup wizard to configure organization and project
-                await vscode.commands.executeCommand('azureDevOps.setupWizard');
+                await vscode.commands.executeCommand('boardline.setupWizard');
                 return true;
             }
 
@@ -589,8 +589,8 @@ export class AuthenticationManager {
                 this.session = session;
                 await this.context.secrets.store('ado-session-id', this.session.id);
                 this.onDidChangeSessionEmitter.fire(this.session);
-                vscode.commands.executeCommand('setContext', 'azureDevOps.signedIn', true);
-                await vscode.commands.executeCommand('azureDevOps.setupWizard');
+                vscode.commands.executeCommand('setContext', 'boardline.signedIn', true);
+                await vscode.commands.executeCommand('boardline.setupWizard');
                 return true;
             }
 
@@ -628,11 +628,11 @@ export class AuthenticationManager {
                 await this.context.secrets.store('ado-session-id', this.session.id);
                 await this.context.secrets.store('ado-tenant-id', tenantId);
                 this.onDidChangeSessionEmitter.fire(this.session);
-                vscode.commands.executeCommand('setContext', 'azureDevOps.signedIn', true);
+                vscode.commands.executeCommand('setContext', 'boardline.signedIn', true);
                 notifySuccess('Successfully signed in! Opening setup wizard...');
                 
                 // Show setup wizard to configure organization and project
-                await vscode.commands.executeCommand('azureDevOps.setupWizard');
+                await vscode.commands.executeCommand('boardline.setupWizard');
                 return true;
             }
 
@@ -658,14 +658,14 @@ export class AuthenticationManager {
         this.axiosInstance = null;
         this.connectionStatus = { isConnected: false };
         
-        await vscode.workspace.getConfiguration('azureDevOps').update('organizationUrl', '', true);
-        await vscode.workspace.getConfiguration('azureDevOps').update('defaultProject', '', true);
-        await vscode.workspace.getConfiguration('azureDevOps').update('defaultTeam', '', true);
-        await vscode.workspace.getConfiguration('azureDevOps').update('teams', [], true);
+        await vscode.workspace.getConfiguration('boardline').update('organizationUrl', '', true);
+        await vscode.workspace.getConfiguration('boardline').update('defaultProject', '', true);
+        await vscode.workspace.getConfiguration('boardline').update('defaultTeam', '', true);
+        await vscode.workspace.getConfiguration('boardline').update('teams', [], true);
 
-        vscode.commands.executeCommand('setContext', 'azureDevOps.signedIn', false);
-        vscode.commands.executeCommand('setContext', 'azureDevOps.connected', false);
-        log.debug('[AuthManager] Disconnected - azureDevOps.signedIn = false');
+        vscode.commands.executeCommand('setContext', 'boardline.signedIn', false);
+        vscode.commands.executeCommand('setContext', 'boardline.connected', false);
+        log.debug('[AuthManager] Disconnected - boardline.signedIn = false');
         notifySuccess('Successfully signed out from Azure DevOps');
     }
 
@@ -724,15 +724,15 @@ export class AuthenticationManager {
             const session = await this.getSession();
             log.debug('[AuthManager] Initialize - Session exists:', !!session);
             if (session) {
-                vscode.commands.executeCommand('setContext', 'azureDevOps.signedIn', true);
-                log.debug('[AuthManager] Set azureDevOps.signedIn = true');
+                vscode.commands.executeCommand('setContext', 'boardline.signedIn', true);
+                log.debug('[AuthManager] Set boardline.signedIn = true');
             } else {
-                vscode.commands.executeCommand('setContext', 'azureDevOps.signedIn', false);
-                log.debug('[AuthManager] Set azureDevOps.signedIn = false');
+                vscode.commands.executeCommand('setContext', 'boardline.signedIn', false);
+                log.debug('[AuthManager] Set boardline.signedIn = false');
             }
         } catch (error) {
             log.error('Failed to initialize authentication:', error);
-            vscode.commands.executeCommand('setContext', 'azureDevOps.signedIn', false);
+            vscode.commands.executeCommand('setContext', 'boardline.signedIn', false);
         }
     }
 

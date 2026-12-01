@@ -163,7 +163,7 @@ export class WorkItemPanel {
                         break;
                     case 'openLinkedItem':
                         if (message.id) {
-                            vscode.commands.executeCommand('azureDevOps.viewWorkItemDetails', message.id);
+                            vscode.commands.executeCommand('boardline.viewWorkItemDetails', message.id);
                         }
                         break;
                     case 'updateField':

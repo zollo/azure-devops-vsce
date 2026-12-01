@@ -56,8 +56,8 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
         if (!connected) {
             throw new Error('Could not connect to Azure DevOps with these settings.');
         }
-        vscode.commands.executeCommand('setContext', 'azureDevOps.signedIn', true);
-        vscode.commands.executeCommand('setContext', 'azureDevOps.connected', true);
+        vscode.commands.executeCommand('setContext', 'boardline.signedIn', true);
+        vscode.commands.executeCommand('setContext', 'boardline.connected', true);
         components.statusBarManager.updateStatus('connected');
         components.workItemProvider.refresh();
         components.backlogProvider.refresh();
@@ -72,21 +72,21 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Connect command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.connect', () => openOnboarding())
+        vscode.commands.registerCommand('boardline.connect', () => openOnboarding())
     );
 
     // The onboarding wizard replaces the old quick-pick setup; both IDs open it.
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.setupWizard', () => openOnboarding()),
-        vscode.commands.registerCommand('azureDevOps.getStarted', () => openOnboarding()),
-        vscode.commands.registerCommand('azureDevOps.showWhatsNew', () => OnboardingPanel.show(context, completeOnboarding, 'whatsNew'))
+        vscode.commands.registerCommand('boardline.setupWizard', () => openOnboarding()),
+        vscode.commands.registerCommand('boardline.getStarted', () => openOnboarding()),
+        vscode.commands.registerCommand('boardline.showWhatsNew', () => OnboardingPanel.show(context, completeOnboarding, 'whatsNew'))
     );
 
     // Disconnect command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.disconnect', async () => {
+        vscode.commands.registerCommand('boardline.disconnect', async () => {
             await components.authenticationManager.disconnect();
-            vscode.commands.executeCommand('setContext', 'azureDevOps.connected', false);
+            vscode.commands.executeCommand('setContext', 'boardline.connected', false);
             components.statusBarManager.updateStatus('disconnected');
             
             // Refresh ALL views to show disconnected state
@@ -101,7 +101,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Select project command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.selectProject', async () => {
+        vscode.commands.registerCommand('boardline.selectProject', async () => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -120,7 +120,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
                 });
 
                 if (selectedProject) {
-                    const settings = vscode.workspace.getConfiguration('azureDevOps');
+                    const settings = vscode.workspace.getConfiguration('boardline');
                     if (selectedProject.label !== components.authenticationManager.getConfig()?.defaultProject) {
                         // Saved teams belong to the previous project.
                         await settings.update('teams', [], true);
@@ -128,7 +128,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
                     await settings.update('defaultProject', selectedProject.label, true);
 
                     // Now select team
-                    await vscode.commands.executeCommand('azureDevOps.selectTeam');
+                    await vscode.commands.executeCommand('boardline.selectTeam');
 
                     // Refresh all views
                     components.workItemProvider.refresh();
@@ -144,7 +144,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Select team command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.selectTeam', async () => {
+        vscode.commands.registerCommand('boardline.selectTeam', async () => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -169,7 +169,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
                 });
 
                 if (selectedTeam) {
-                    await vscode.workspace.getConfiguration('azureDevOps').update('defaultTeam', selectedTeam.label, true);
+                    await vscode.workspace.getConfiguration('boardline').update('defaultTeam', selectedTeam.label, true);
                     notifySuccess(`Selected team: ${selectedTeam.label}`);
 
                     // Refresh views
@@ -184,13 +184,13 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Create work item command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.createWorkItem', async () => {
+        vscode.commands.registerCommand('boardline.createWorkItem', async () => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
             }
 
-            const config = vscode.workspace.getConfiguration('azureDevOps');
+            const config = vscode.workspace.getConfiguration('boardline');
             const defaultType = config.get<string>('defaultWorkItemType', 'Task');
 
             const workItemType = await vscode.window.showQuickPick(
@@ -239,11 +239,11 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
                 );
 
                 if (action === 'Open in Browser') {
-                    vscode.commands.executeCommand('azureDevOps.openWorkItem', workItem.id);
+                    vscode.commands.executeCommand('boardline.openWorkItem', workItem.id);
                 } else if (action === 'View Details') {
-                    vscode.commands.executeCommand('azureDevOps.viewWorkItemDetails', workItem.id);
+                    vscode.commands.executeCommand('boardline.viewWorkItemDetails', workItem.id);
                 } else if (action === 'Create Branch') {
-                    vscode.commands.executeCommand('azureDevOps.createBranchFromWorkItem', workItem.id);
+                    vscode.commands.executeCommand('boardline.createBranchFromWorkItem', workItem.id);
                 }
             }
         })
@@ -251,7 +251,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Search work items command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.searchWorkItems', async () => {
+        vscode.commands.registerCommand('boardline.searchWorkItems', async () => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -319,17 +319,17 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
                     switch (action) {
                         case 'Open in Browser':
-                            vscode.commands.executeCommand('azureDevOps.openWorkItem', selected.id);
+                            vscode.commands.executeCommand('boardline.openWorkItem', selected.id);
                             break;
                         case 'View Details':
-                            vscode.commands.executeCommand('azureDevOps.viewWorkItemDetails', selected.id);
+                            vscode.commands.executeCommand('boardline.viewWorkItemDetails', selected.id);
                             break;
                         case 'Start Working':
                             components.statusBarManager.updateStatus('working', selected.id.toString());
                             notifySuccess(`Started working on #${selected.id}`);
                             break;
                         case 'Create Branch':
-                            vscode.commands.executeCommand('azureDevOps.createBranchFromWorkItem', selected.id);
+                            vscode.commands.executeCommand('boardline.createBranchFromWorkItem', selected.id);
                             break;
                     }
                 }
@@ -341,7 +341,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Quick Open Work Item command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.quickOpenWorkItem', async () => {
+        vscode.commands.registerCommand('boardline.quickOpenWorkItem', async () => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -357,7 +357,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Show active work item actions menu
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.showActiveWorkItemActions', async () => {
+        vscode.commands.registerCommand('boardline.showActiveWorkItemActions', async () => {
             const activeWorkItem = components.activeWorkItemService.getActive();
             if (!activeWorkItem) {
                 vscode.window.showInformationMessage('No active work item');
@@ -381,13 +381,13 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
             switch (selected.action) {
                 case 'view':
-                    vscode.commands.executeCommand('azureDevOps.viewWorkItemDetails', activeWorkItem.id);
+                    vscode.commands.executeCommand('boardline.viewWorkItemDetails', activeWorkItem.id);
                     break;
                 case 'changeState':
-                    vscode.commands.executeCommand('azureDevOps.changeWorkItemState', activeWorkItem);
+                    vscode.commands.executeCommand('boardline.changeWorkItemState', activeWorkItem);
                     break;
                 case 'createBranch':
-                    vscode.commands.executeCommand('azureDevOps.createBranch', activeWorkItem);
+                    vscode.commands.executeCommand('boardline.createBranch', activeWorkItem);
                     break;
                 case 'stop':
                     await components.activeWorkItemService.clearActive();
@@ -399,7 +399,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Start working on a work item
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.startWorking', async (item: any) => {
+        vscode.commands.registerCommand('boardline.startWorking', async (item: any) => {
             // Handle both TreeItem (from context menu) and WorkItem (from other sources)
             let workItem: any;
 
@@ -422,7 +422,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Stop working on the current work item
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.stopWorking', async () => {
+        vscode.commands.registerCommand('boardline.stopWorking', async () => {
             const activeWorkItem = components.activeWorkItemService.getActive();
             if (!activeWorkItem) {
                 vscode.window.showInformationMessage('No active work item');
@@ -437,7 +437,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Refresh commands
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.refresh', () => {
+        vscode.commands.registerCommand('boardline.refresh', () => {
             // A manual refresh also re-reads team iterations, areas, members and states
             sharedMetadataCache.invalidate();
             components.workItemProvider.forceRefresh();
@@ -450,20 +450,20 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
     );
 
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.refreshWorkItems', () => {
+        vscode.commands.registerCommand('boardline.refreshWorkItems', () => {
             // A refresh the user asks for skips the 5 minute cache
             components.workItemProvider.forceRefresh();
         })
     );
 
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.refreshBacklogs', () => {
+        vscode.commands.registerCommand('boardline.refreshBacklogs', () => {
             components.backlogProvider.refresh();
         })
     );
 
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.openWorkItemsPanel', () => {
+        vscode.commands.registerCommand('boardline.openWorkItemsPanel', () => {
             WorkItemsListPanel.createOrShow(
                 components.extensionUri,
                 components.authenticationManager
@@ -472,13 +472,13 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
     );
 
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.refreshBoards', () => {
+        vscode.commands.registerCommand('boardline.refreshBoards', () => {
             components.boardProvider.refresh();
         })
     );
 
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.boards.changeIterationFilter', async () => {
+        vscode.commands.registerCommand('boardline.boards.changeIterationFilter', async () => {
             const iterations = components.boardProvider.getTeamIterations();
 
             if (iterations.length === 0) {
@@ -553,7 +553,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
     );
 
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.boards.changeAssigneeFilter', async () => {
+        vscode.commands.registerCommand('boardline.boards.changeAssigneeFilter', async () => {
             const members = components.boardProvider.getTeamMembers();
 
             if (members.length === 0) {
@@ -604,28 +604,28 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
     );
 
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.boards.clearAllFilters', () => {
+        vscode.commands.registerCommand('boardline.boards.clearAllFilters', () => {
             components.boardProvider.clearAllFilters();
             notifySuccess('All board filters cleared');
         })
     );
 
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.refreshSprints', () => {
+        vscode.commands.registerCommand('boardline.refreshSprints', () => {
             sharedMetadataCache.invalidate(); // re-read iterations, so new sprints show up
             components.sprintProvider.refresh();
         })
     );
 
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.refreshQueries', () => {
+        vscode.commands.registerCommand('boardline.refreshQueries', () => {
             components.queryProvider.refresh();
         })
     );
 
     // Open board in browser command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.openBoard', async (boardItem?: any) => {
+        vscode.commands.registerCommand('boardline.openBoard', async (boardItem?: any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -687,7 +687,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
     // Open Azure DevOps Kanban board
     // Open board panel (interactive Kanban) command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.openBoardPanel', async (boardItem?: any) => {
+        vscode.commands.registerCommand('boardline.openBoardPanel', async (boardItem?: any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -757,7 +757,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Open sprint in browser command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.openSprint', async (sprintItem?: any) => {
+        vscode.commands.registerCommand('boardline.openSprint', async (sprintItem?: any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -821,7 +821,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Open work item in browser command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.openWorkItem', async (workItemIdOrItem: number | any) => {
+        vscode.commands.registerCommand('boardline.openWorkItem', async (workItemIdOrItem: number | any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -857,7 +857,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // View work item details command (webview panel)
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.viewWorkItemDetails', async (workItemIdOrItem: number | any) => {
+        vscode.commands.registerCommand('boardline.viewWorkItemDetails', async (workItemIdOrItem: number | any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -897,7 +897,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Edit work item command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.editWorkItem', async (item?: any) => {
+        vscode.commands.registerCommand('boardline.editWorkItem', async (item?: any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -966,7 +966,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Change work item state command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.changeWorkItemState', async (item?: any) => {
+        vscode.commands.registerCommand('boardline.changeWorkItemState', async (item?: any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1037,7 +1037,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Assign work item command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.assignWorkItem', async (item?: any) => {
+        vscode.commands.registerCommand('boardline.assignWorkItem', async (item?: any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1116,7 +1116,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Bulk change state command (works with multi-select)
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.bulkChangeState', async (...args: any[]) => {
+        vscode.commands.registerCommand('boardline.bulkChangeState', async (...args: any[]) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1195,7 +1195,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Bulk assign command (works with multi-select)
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.bulkAssign', async (...args: any[]) => {
+        vscode.commands.registerCommand('boardline.bulkAssign', async (...args: any[]) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1301,7 +1301,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Bulk move to sprint command (works with multi-select)
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.bulkMoveToSprint', async (...args: any[]) => {
+        vscode.commands.registerCommand('boardline.bulkMoveToSprint', async (...args: any[]) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1396,7 +1396,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Add comment to work item command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.addWorkItemComment', async (item?: any) => {
+        vscode.commands.registerCommand('boardline.addWorkItemComment', async (item?: any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1448,7 +1448,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Filter work items command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.filterWorkItems', async () => {
+        vscode.commands.registerCommand('boardline.filterWorkItems', async () => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1569,7 +1569,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Group work items command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.groupWorkItems', async () => {
+        vscode.commands.registerCommand('boardline.groupWorkItems', async () => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1596,7 +1596,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Copy work item ID command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.copyWorkItemId', async (item?: any) => {
+        vscode.commands.registerCommand('boardline.copyWorkItemId', async (item?: any) => {
             let workItemId: number | undefined;
 
             if (item?.workItemId) {
@@ -1614,7 +1614,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Copy work item URL command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.copyWorkItemUrl', async (item?: any) => {
+        vscode.commands.registerCommand('boardline.copyWorkItemUrl', async (item?: any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1641,7 +1641,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Assign to me command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.assignToMe', async (item?: any) => {
+        vscode.commands.registerCommand('boardline.assignToMe', async (item?: any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1683,7 +1683,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Create branch from work item command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.createBranchFromWorkItem', async (workItemIdOrItem?: number | any) => {
+        vscode.commands.registerCommand('boardline.createBranchFromWorkItem', async (workItemIdOrItem?: number | any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1762,7 +1762,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
             if (!workItemId || !workItemTitle) return;
 
             // Generate branch name
-            const branchConfig = vscode.workspace.getConfiguration('azureDevOps');
+            const branchConfig = vscode.workspace.getConfiguration('boardline');
             const branchFormat = branchConfig.get<string>('branchNameFormat', 'feature/{id}-{title}');
 
             const sanitizedTitle = workItemTitle
@@ -1811,7 +1811,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Commit with work item link command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.commitWithWorkItem', async () => {
+        vscode.commands.registerCommand('boardline.commitWithWorkItem', async () => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1873,7 +1873,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Create pull request command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.createPullRequest', async () => {
+        vscode.commands.registerCommand('boardline.createPullRequest', async () => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -1986,7 +1986,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Run saved query command
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.runQuery', async (query?: Query) => {
+        vscode.commands.registerCommand('boardline.runQuery', async (query?: Query) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -2026,7 +2026,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
                     });
 
                     if (selected) {
-                        vscode.commands.executeCommand('azureDevOps.viewWorkItemDetails', selected.id);
+                        vscode.commands.executeCommand('boardline.viewWorkItemDetails', selected.id);
                     }
                 }
             );
@@ -2035,7 +2035,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Link to existing work item
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.linkToExisting', async (item?: any) => {
+        vscode.commands.registerCommand('boardline.linkToExisting', async (item?: any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -2102,7 +2102,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
 
     // Create and link new work item
     context.subscriptions.push(
-        vscode.commands.registerCommand('azureDevOps.createAndLink', async (item?: any) => {
+        vscode.commands.registerCommand('boardline.createAndLink', async (item?: any) => {
             if (!components.authenticationManager.isConnected()) {
                 vscode.window.showErrorMessage('Please connect to Azure DevOps first');
                 return;
@@ -2162,7 +2162,7 @@ export function registerCommands(context: vscode.ExtensionContext, components: E
                 );
 
                 if (action === 'Open') {
-                    vscode.commands.executeCommand('azureDevOps.viewWorkItemDetails', newWorkItem.id);
+                    vscode.commands.executeCommand('boardline.viewWorkItemDetails', newWorkItem.id);
                 }
 
                 components.workItemProvider.forceRefresh();

@@ -161,7 +161,7 @@
         const release = state.release || { version: version, highlights: [] };
         const run = (/** @type {string} */ command) => send({ type: 'runCommand', command });
         return [
-            header('What\u2019s new in ADO Boards', release.since
+            header('What\u2019s new in Boardline', release.since
                 ? `Version ${release.version}. Here\u2019s what changed since ${release.since}.`
                 : `Version ${release.version}. Here\u2019s what changed in this release.`),
             release.highlights.length
@@ -188,7 +188,7 @@
 
     function renderWelcome() {
         return [
-            header('Welcome to ADO Boards', 'The extension is installed. Connect it to Azure DevOps to bring your work items, boards and sprints into VS Code.'),
+            header('Welcome to Boardline', 'The extension is installed. Connect it to Azure DevOps to bring your work items, boards and sprints into VS Code.'),
             // A plain list, not cards: nothing here can be opened before you sign in
             h('ul', { className: 'features', 'aria-label': 'Features' },
                 FEATURES.map(([name, title, text]) =>
@@ -210,7 +210,7 @@
             renderWhatsNewSummary(),
             h('footer', { className: 'footer' },
                 linkButton('Skip setup', () => send({ type: 'dismiss' }), 'skip'),
-                h('span', { className: 'muted' }, 'You can come back with “Azure DevOps: Get Started”.'),
+                h('span', { className: 'muted' }, 'You can come back with “Boardline: Get Started”.'),
                 version ? h('span', { className: 'muted version' }, `v${version}`) : null)
         ];
     }
@@ -409,18 +409,18 @@
         return [
             h('header', { className: 'hero done' },
                 h('span', { className: 'done-icon' }, icon('pass-filled')),
-                h('div', {}, h('h1', {}, 'You’re all set'), h('p', { className: 'subtitle' }, 'ADO Boards is connected. Your views in the Azure DevOps sidebar are loading now.'))),
+                h('div', {}, h('h1', {}, 'You’re all set'), h('p', { className: 'subtitle' }, 'Boardline is connected. Your views in the Azure DevOps sidebar are loading now.'))),
             h('dl', { className: 'summary' },
                 h('dt', {}, 'Organization'), h('dd', {}, org ? org.name : state.organizationUrl),
                 h('dt', {}, 'Project'), h('dd', {}, project ? project.name : ''),
                 teams.length ? [h('dt', {}, teams.length > 1 ? 'Teams' : 'Team'),
                     h('dd', {}, teams.map((/** @type {any} */ t) => t.name).join(', '), primary && teams.length > 1 ? ` (primary: ${primary.name})` : '')] : null),
             h('div', { className: 'actions' },
-                button('Open board', () => run('azureDevOps.openBoardPanel'), { iconName: 'project', id: 'open-board' }),
-                button('Open work items', () => run('azureDevOps.openWorkItemsPanel'), { kind: 'secondary', iconName: 'checklist' }),
-                button('Show sidebar', () => run('workbench.view.extension.azure-devops'), { kind: 'secondary', iconName: 'layout-sidebar-left' }),
+                button('Open board', () => run('boardline.openBoardPanel'), { iconName: 'project', id: 'open-board' }),
+                button('Open work items', () => run('boardline.openWorkItemsPanel'), { kind: 'secondary', iconName: 'checklist' }),
+                button('Show sidebar', () => run('workbench.view.extension.boardline'), { kind: 'secondary', iconName: 'layout-sidebar-left' }),
                 linkButton('Close', () => run('close'))),
-            h('p', { className: 'hint' }, 'Change these later with “Azure DevOps: Get Started”, or the Select Project and Select Team commands.')
+            h('p', { className: 'hint' }, 'Change these later with “Boardline: Get Started”, or the Select Project and Select Team commands.')
         ];
     }
 

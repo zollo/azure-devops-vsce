@@ -60,8 +60,8 @@ export class ConnectionStatusProvider implements vscode.TreeDataProvider<Connect
 
         const userInfo = await this.authManager.getUserInfo();
         const config = this.authManager.getConfig();
-        const settings = vscode.workspace.getConfiguration('azureDevOps');
-        const change: vscode.Command = { command: 'azureDevOps.getStarted', title: 'Change Connection Settings' };
+        const settings = vscode.workspace.getConfiguration('boardline');
+        const change: vscode.Command = { command: 'boardline.getStarted', title: 'Change Connection Settings' };
 
         // Account, then where you are connected. Changing settings and signing out live in the
         // view's title bar, so the list stays short.
@@ -108,7 +108,7 @@ export class ConnectionStatusProvider implements vscode.TreeDataProvider<Connect
             items.push(new ConnectionStatusItem(
                 problem,
                 'Check connection',
-                { command: 'azureDevOps.checkConnection', title: 'Check Connection' },
+                { command: 'boardline.checkConnection', title: 'Check Connection' },
                 new vscode.ThemeIcon('warning', new vscode.ThemeColor('notificationsWarningIcon.foreground'))
             ));
         }

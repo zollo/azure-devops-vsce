@@ -6,7 +6,7 @@ import * as vscode from 'vscode';
  * and a click that opens the item, including items with children (the twistie still expands).
  */
 
-export const OPEN_WORK_ITEM_COMMAND = 'azureDevOps.viewWorkItemDetails';
+export const OPEN_WORK_ITEM_COMMAND = 'boardline.viewWorkItemDetails';
 
 export interface WorkItemRowOptions {
     /** Text after the title; defaults to "type • state". */

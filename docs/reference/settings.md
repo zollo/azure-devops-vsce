@@ -4,14 +4,14 @@
 
 Open **Settings** and search for *Azure DevOps*, or edit `settings.json`. Get Started fills in the connection settings for you.
 
-## `azureDevOps.organizationUrl`
+## `boardline.organizationUrl`
 
 Azure DevOps organization URL (e.g., https://dev.azure.com/your-organization).
 
 - **Type:** string
 - **Default:** `""`
 
-## `azureDevOps.authenticationMethod`
+## `boardline.authenticationMethod`
 
 Authentication method to use: OAuth (Microsoft account) or PAT (personal access token).
 
@@ -19,56 +19,56 @@ Authentication method to use: OAuth (Microsoft account) or PAT (personal access 
 - **Default:** `"oauth"`
 - **Values:** `oauth`, `pat`
 
-## `azureDevOps.defaultProject`
+## `boardline.defaultProject`
 
 Default project to use.
 
 - **Type:** string
 - **Default:** `""`
 
-## `azureDevOps.defaultTeam`
+## `boardline.defaultTeam`
 
 Default team to use.
 
 - **Type:** string
 - **Default:** `""`
 
-## `azureDevOps.teams`
+## `boardline.teams`
 
 Teams you work in, chosen during Get Started. The first one is the primary team and matches Default Team.
 
 - **Type:** array
 - **Default:** `[]`
 
-## `azureDevOps.autoRefreshInterval`
+## `boardline.autoRefreshInterval`
 
 Auto-refresh interval in seconds (0 to disable).
 
 - **Type:** number
 - **Default:** `300`
 
-## `azureDevOps.connectionCheckInterval`
+## `boardline.connectionCheckInterval`
 
 How often, in seconds, to check in the background that Azure DevOps is reachable and your sign-in is still valid (0 to disable). Checks pause while VS Code is not focused.
 
 - **Type:** number
 - **Default:** `120`
 
-## `azureDevOps.showNotifications`
+## `boardline.showNotifications`
 
 Show notifications for work item updates.
 
 - **Type:** boolean
 - **Default:** `true`
 
-## `azureDevOps.gitIntegration`
+## `boardline.gitIntegration`
 
 Enable Git integration (auto-link commits to work items).
 
 - **Type:** boolean
 - **Default:** `true`
 
-## `azureDevOps.defaultWorkItemType`
+## `boardline.defaultWorkItemType`
 
 Default work item type when creating new items.
 
@@ -76,21 +76,21 @@ Default work item type when creating new items.
 - **Default:** `"Task"`
 - **Values:** `User Story`, `Task`, `Bug`, `Epic`, `Feature`, `Issue`
 
-## `azureDevOps.branchNameFormat`
+## `boardline.branchNameFormat`
 
 Branch name format when creating branches from work items. Use {id} for work item ID and {title} for sanitized title.
 
 - **Type:** string
 - **Default:** `"feature/{id}-{title}"`
 
-## `azureDevOps.maxWorkItemsToLoad`
+## `boardline.maxWorkItemsToLoad`
 
 Maximum number of work items to load in the tree view.
 
 - **Type:** number
 - **Default:** `200`
 
-## `azureDevOps.workItemsView.columns`
+## `boardline.workItemsView.columns`
 
 Columns shown in the Work Items view, in a fixed order. You can also pick them with the **Columns** button in the view. Title is always shown.
 
