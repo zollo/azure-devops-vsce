@@ -60,7 +60,7 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
         return applyLoadError(
             new BoardTreeItem('', vscode.TreeItemCollapsibleState.None),
             describeKeptLoadError(failure.error, what, failure.keptSince),
-            'azureDevOps.refreshBoards'
+            'boardline.refreshBoards'
         );
     }
 
@@ -429,7 +429,7 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
                 sprintLabel,
                 vscode.TreeItemCollapsibleState.None,
                 {
-                    command: 'azureDevOps.boards.changeIterationFilter',
+                    command: 'boardline.boards.changeIterationFilter',
                     title: 'Change Sprint Filter',
                     arguments: []
                 }
@@ -445,7 +445,7 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
                 assigneeLabel,
                 vscode.TreeItemCollapsibleState.None,
                 {
-                    command: 'azureDevOps.boards.changeAssigneeFilter',
+                    command: 'boardline.boards.changeAssigneeFilter',
                     title: 'Change Assignee Filter',
                     arguments: []
                 }
@@ -461,7 +461,7 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
                     'Clear All Filters',
                     vscode.TreeItemCollapsibleState.None,
                     {
-                        command: 'azureDevOps.boards.clearAllFilters',
+                        command: 'boardline.boards.clearAllFilters',
                         title: 'Clear All Filters',
                         arguments: []
                     }
@@ -514,7 +514,7 @@ export class BoardProvider implements vscode.TreeDataProvider<BoardTreeItem> {
                     `#${item.id}: ${title}`,
                     vscode.TreeItemCollapsibleState.None,
                     {
-                        command: 'azureDevOps.viewWorkItemDetails',
+                        command: 'boardline.viewWorkItemDetails',
                         title: 'View Work Item Details',
                         arguments: [item.id]
                     }

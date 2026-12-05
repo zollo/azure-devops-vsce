@@ -1,13 +1,13 @@
 # Documentation site, published to GitHub Pages by .github/workflows/docs.yml on every release.
 # Preview locally: pip install -r docs/requirements.txt && mkdocs serve
-site_name: ADO Boards
+site_name: Boardline
 site_description: Azure DevOps Boards, work items, sprints and backlogs inside VS Code.
 site_url: https://zollo.github.io/azure-devops-vsce/
 repo_url: https://github.com/zollo/azure-devops-vsce
 repo_name: zollo/azure-devops-vsce
 edit_uri: edit/main/docs/
 copyright: >-
-  ADO Boards !ENV [DOCS_VERSION, "development build"] · MIT licensed ·
+  Boardline !ENV [DOCS_VERSION, "development build"] · MIT licensed ·
   Community fork of Azure DevOps Boards by Damilola Onadeinde ·
   Not affiliated with or endorsed by Microsoft.
 

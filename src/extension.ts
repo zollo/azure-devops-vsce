@@ -13,7 +13,7 @@ import { StatusBarManager } from './utils/statusBarManager';
 import { WorkItemLinksManager } from './utils/workItemLinksManager';
 import { SearchService } from './services/searchService';
 import { ActiveWorkItemService } from './services/activeWorkItemService';
-import { detectOriginalExtensionConflict } from './utils/conflictDetection';
+import { contributedSettingKeys as legacyMigrationKeys, migrateLegacySettings } from './utils/settingsMigration';
 import { startConnectionMonitor } from './authentication/connectionMonitorSetup';
 import { OnboardingPanel } from './onboarding/onboardingPanel';
 import { affectsConnectionSettings } from './utils/configChanges';
@@ -39,17 +39,14 @@ export let activeWorkItemService: ActiveWorkItemService;
 
 export async function activate(context: vscode.ExtensionContext) {
     const activationStart = Date.now();
-    // The original extension registers the same command IDs; running both breaks activation.
-    if (detectOriginalExtensionConflict(context)) {
-        return;
-    }
 
     // Initialize output channel
     // A log channel: the person picks the level in the Output panel; debug detail is hidden by default
-    outputChannel = vscode.window.createOutputChannel('Azure DevOps', { log: true });
+    outputChannel = vscode.window.createOutputChannel('Boardline', { log: true });
     context.subscriptions.push(outputChannel);
     setLogChannel(outputChannel);
-    log.info('Azure DevOps Boards extension activated');
+    log.info('Boardline extension activated');
+    await migrateLegacySettings(legacyMigrationKeys(context.extension.packageJSON));
 
     // Initialize managers
     authenticationManager = new AuthenticationManager(context);
@@ -75,36 +72,36 @@ export async function activate(context: vscode.ExtensionContext) {
     queryProvider = new QueryProvider(context, authenticationManager);
 
     // Register connection status tree view
-    const connectionStatusTreeView = vscode.window.createTreeView('azureDevOpsConnection', {
+    const connectionStatusTreeView = vscode.window.createTreeView('boardlineConnection', {
         treeDataProvider: connectionStatusProvider,
         showCollapseAll: false
     });
     context.subscriptions.push(connectionStatusTreeView);
 
     // Register tree views
-    const workItemsTreeView = vscode.window.createTreeView('azureDevOpsWorkItems', {
+    const workItemsTreeView = vscode.window.createTreeView('boardlineWorkItems', {
         treeDataProvider: workItemProvider,
         showCollapseAll: true,
         dragAndDropController: workItemProvider,
         canSelectMany: true
     });
 
-    const backlogsTreeView = vscode.window.createTreeView('azureDevOpsBacklogs', {
+    const backlogsTreeView = vscode.window.createTreeView('boardlineBacklogs', {
         treeDataProvider: backlogProvider,
         showCollapseAll: true
     });
 
-    const boardsTreeView = vscode.window.createTreeView('azureDevOpsBoards', {
+    const boardsTreeView = vscode.window.createTreeView('boardlineBoards', {
         treeDataProvider: boardProvider,
         showCollapseAll: true
     });
 
-    const sprintsTreeView = vscode.window.createTreeView('azureDevOpsSprints', {
+    const sprintsTreeView = vscode.window.createTreeView('boardlineSprints', {
         treeDataProvider: sprintProvider,
         showCollapseAll: true
     });
 
-    const queriesTreeView = vscode.window.createTreeView('azureDevOpsQueries', {
+    const queriesTreeView = vscode.window.createTreeView('boardlineQueries', {
         treeDataProvider: queryProvider,
         showCollapseAll: true
     });
@@ -144,7 +141,7 @@ export async function activate(context: vscode.ExtensionContext) {
     context.subscriptions.push(
         vscode.workspace.onDidChangeConfiguration(async (e) => {
             // View-only settings (such as the Work Items columns) are handled by their views
-            if (e.affectsConfiguration('azureDevOps.autoRefreshInterval')) {
+            if (e.affectsConfiguration('boardline.autoRefreshInterval')) {
                 startAutoRefresh();
             }
             if (affectsConnectionSettings(e, contributedSettingKeys)) {
@@ -156,14 +153,14 @@ export async function activate(context: vscode.ExtensionContext) {
     );
 
     // Auto-refresh, restarted when the interval setting changes so no reload is needed
-    const config = vscode.workspace.getConfiguration('azureDevOps');
+    const config = vscode.workspace.getConfiguration('boardline');
     let autoRefreshTimer: ReturnType<typeof setInterval> | undefined;
     function startAutoRefresh(): void {
         if (autoRefreshTimer) {
             clearInterval(autoRefreshTimer);
             autoRefreshTimer = undefined;
         }
-        const refreshInterval = vscode.workspace.getConfiguration('azureDevOps').get<number>('autoRefreshInterval', 300);
+        const refreshInterval = vscode.workspace.getConfiguration('boardline').get<number>('autoRefreshInterval', 300);
         if (refreshInterval > 0) {
             autoRefreshTimer = setInterval(() => {
                 if (authenticationManager.isConnected()) {
@@ -201,7 +198,7 @@ export async function activate(context: vscode.ExtensionContext) {
         try {
             const isConnected = await authenticationManager.autoConnect();
             if (isConnected) {
-                vscode.commands.executeCommand('setContext', 'azureDevOps.connected', true);
+                vscode.commands.executeCommand('setContext', 'boardline.connected', true);
                 statusBarManager.updateStatus('connected');
                 const showNotifications = config.get<boolean>('showNotifications', true);
                 if (showNotifications) {
@@ -211,12 +208,12 @@ export async function activate(context: vscode.ExtensionContext) {
                 // Bring back the work item the person had started; it needs the connection
                 void activeWorkItemService.restore();
             } else {
-                vscode.commands.executeCommand('setContext', 'azureDevOps.connected', false);
+                vscode.commands.executeCommand('setContext', 'boardline.connected', false);
                 statusBarManager.updateStatus('disconnected');
             }
         } catch (error) {
             log.debug('Auto-connect failed:', error);
-            vscode.commands.executeCommand('setContext', 'azureDevOps.connected', false);
+            vscode.commands.executeCommand('setContext', 'boardline.connected', false);
             statusBarManager.updateStatus('disconnected');
         }
 
@@ -243,9 +240,9 @@ export async function activate(context: vscode.ExtensionContext) {
         // configured users get only What's new, once per release.
         const startupView = OnboardingPanel.startupView(context);
         if (startupView === 'onboarding') {
-            vscode.commands.executeCommand('azureDevOps.getStarted');
+            vscode.commands.executeCommand('boardline.getStarted');
         } else if (startupView === 'whatsNew') {
-            vscode.commands.executeCommand('azureDevOps.showWhatsNew');
+            vscode.commands.executeCommand('boardline.showWhatsNew');
         }
 
         log.info(`Startup finished ${Date.now() - activatedAt} ms after activation (${authenticationManager.isConnected() ? 'connected' : 'not connected'})`);

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release of ADO Boards on the VS Code Marketplace receives security fixes.
+Only the latest release of Boardline on the VS Code Marketplace receives security fixes.
 
 ## Reporting a vulnerability
 

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 
 export class WelcomeViewProvider implements vscode.WebviewViewProvider {
-    public static readonly viewType = 'azureDevOpsWelcome';
+    public static readonly viewType = 'boardlineWelcome';
 
     private view?: vscode.WebviewView;
 
@@ -25,7 +25,7 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
 
         webviewView.webview.onDidReceiveMessage((message) => {
             if (message.type === 'signIn') {
-                vscode.commands.executeCommand('azureDevOps.connect');
+                vscode.commands.executeCommand('boardline.connect');
             }
         });
     }

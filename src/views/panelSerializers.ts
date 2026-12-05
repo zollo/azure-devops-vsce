@@ -6,9 +6,9 @@ import * as vscode from 'vscode';
  * hands that state back here and the matching panel is rebuilt around the restored tab.
  */
 
-export const BOARD_VIEW_TYPE = 'azureDevOpsBoard';
+export const BOARD_VIEW_TYPE = 'boardlineBoard';
 export const WORK_ITEMS_LIST_VIEW_TYPE = 'workItemsList';
-export const WORK_ITEM_VIEW_TYPE = 'azureDevOpsWorkItem';
+export const WORK_ITEM_VIEW_TYPE = 'boardlineWorkItem';
 
 /** The board a restored tab showed, or undefined when its state doesn't name one. */
 export function boardFromState(state: unknown): { boardId: string; boardName: string } | undefined {

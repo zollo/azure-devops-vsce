@@ -174,7 +174,7 @@ export class SprintProvider implements vscode.TreeDataProvider<SprintTreeItem> {
             const sprintsErrorRow = this.sprintsError ? applyLoadError(
                 new SprintTreeItem('', vscode.TreeItemCollapsibleState.None),
                 describeKeptLoadError(this.sprintsError, 'sprints', this.sprintsKeptSince),
-                'azureDevOps.refreshSprints'
+                'boardline.refreshSprints'
             ) : undefined;
             if (sprintsErrorRow && this.sprintsKeptSince === undefined) {
                 return [sprintsErrorRow];
@@ -232,7 +232,7 @@ export class SprintProvider implements vscode.TreeDataProvider<SprintTreeItem> {
             const itemsErrorRow = itemsError ? applyLoadError(
                 new SprintTreeItem('', vscode.TreeItemCollapsibleState.None),
                 describeKeptLoadError(itemsError.error, 'sprint work items', itemsError.keptSince),
-                'azureDevOps.refreshSprints'
+                'boardline.refreshSprints'
             ) : undefined;
             if (itemsErrorRow && (itemsError!.keptSince === undefined || workItems.length === 0)) {
                 return [itemsErrorRow];

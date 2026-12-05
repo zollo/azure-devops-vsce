@@ -78,7 +78,7 @@ export function applyLoadError<T extends vscode.TreeItem>(item: T, info: LoadErr
     item.contextValue = 'loadError';
     item.collapsibleState = vscode.TreeItemCollapsibleState.None;
     item.command = info.signInAgain
-        ? { command: 'azureDevOps.reauthenticate', title: 'Sign In Again' }
+        ? { command: 'boardline.reauthenticate', title: 'Sign In Again' }
         : { command: retryCommand, title: 'Retry' };
     return item;
 }

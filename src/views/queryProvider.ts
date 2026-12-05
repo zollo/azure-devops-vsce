@@ -27,7 +27,7 @@ function showQueryProblem(info: LoadErrorInfo, severity: 'warning' | 'error'): v
         : vscode.window.showErrorMessage(info.label, ...actions);
     void Promise.resolve(shown).then(choice => {
         if (choice === 'Sign In Again') {
-            void vscode.commands.executeCommand('azureDevOps.reauthenticate');
+            void vscode.commands.executeCommand('boardline.reauthenticate');
         }
     });
 }
@@ -130,7 +130,7 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
                 const errorRow = applyLoadError(
                     new QueryTreeItem('', vscode.TreeItemCollapsibleState.None),
                     describeKeptLoadError(this.queriesError, 'queries', this.queriesKeptSince),
-                    'azureDevOps.refreshQueries'
+                    'boardline.refreshQueries'
                 );
                 if (this.queriesKeptSince === undefined || this.queries.length === 0) {
                     return [errorRow];
@@ -170,7 +170,7 @@ export class QueryProvider implements vscode.TreeDataProvider<QueryTreeItem> {
             : vscode.TreeItemCollapsibleState.None;
 
         const command = isFolder ? undefined : {
-            command: 'azureDevOps.runQuery',
+            command: 'boardline.runQuery',
             title: 'Run Query',
             arguments: [query]
         };

@@ -98,7 +98,7 @@ jobs:
             echo "::error::CHANGELOG.md needs a dated entry for $VERSION ('## [$VERSION] - YYYY-MM-DD')"; exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "vsix=ado-boards-$VERSION.vsix" >> "$GITHUB_OUTPUT"
+          echo "vsix=boardline-$VERSION.vsix" >> "$GITHUB_OUTPUT"
 
       - run: npm ci
       - run: npm run lint
@@ -149,8 +149,8 @@ jobs:
           else
             gh release create "$TAG" "$VSIX" \
               --repo "$GITHUB_REPOSITORY" \
-              --title "ADO Boards $TAG" \
-              --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/CHANGELOG.md) for details. ADO Boards is a community fork of Azure DevOps Boards by Damilola Onadeinde." \
+              --title "Boardline $TAG" \
+              --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/CHANGELOG.md) for details. Boardline is a community fork of Azure DevOps Boards by Damilola Onadeinde." \
               --target "$SHA"
           fi
 

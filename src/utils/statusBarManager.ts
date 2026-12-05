@@ -65,7 +65,7 @@ export class StatusBarManager {
                     '_Click to open Quick Open_'
                 );
                 this.statusBarItem.backgroundColor = undefined;
-                this.statusBarItem.command = 'azureDevOps.quickOpenWorkItem';
+                this.statusBarItem.command = 'boardline.quickOpenWorkItem';
                 break;
             }
 
@@ -73,21 +73,21 @@ export class StatusBarManager {
                 this.statusBarItem.text = '$(cloud-offline) Azure DevOps';
                 this.statusBarItem.tooltip = 'Azure DevOps cannot be reached. Retrying in the background; click to retry now.';
                 this.statusBarItem.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground');
-                this.statusBarItem.command = 'azureDevOps.checkConnection';
+                this.statusBarItem.command = 'boardline.checkConnection';
                 break;
 
             case 'authExpired':
-                this.statusBarItem.text = '$(warning) Azure DevOps: Sign in';
+                this.statusBarItem.text = '$(warning) Boardline: Sign in';
                 this.statusBarItem.tooltip = 'Your Azure DevOps credentials have expired. Click to sign in again.';
                 this.statusBarItem.backgroundColor = new vscode.ThemeColor('statusBarItem.errorBackground');
-                this.statusBarItem.command = 'azureDevOps.reauthenticate';
+                this.statusBarItem.command = 'boardline.reauthenticate';
                 break;
 
             case 'disconnected':
                 this.statusBarItem.text = '$(azure) Azure DevOps';
                 this.statusBarItem.tooltip = 'Click to connect to Azure DevOps';
                 this.statusBarItem.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground');
-                this.statusBarItem.command = 'azureDevOps.connect';
+                this.statusBarItem.command = 'boardline.connect';
                 break;
 
             case 'working':
@@ -129,7 +129,7 @@ export class StatusBarManager {
             `_Click for quick actions_`
         );
         this.statusBarItem.backgroundColor = new vscode.ThemeColor('statusBarItem.prominentBackground');
-        this.statusBarItem.command = 'azureDevOps.showActiveWorkItemActions';
+        this.statusBarItem.command = 'boardline.showActiveWorkItemActions';
     }
 
     /**

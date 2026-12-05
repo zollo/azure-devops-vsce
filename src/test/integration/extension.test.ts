@@ -3,9 +3,9 @@ import * as vscode from 'vscode';
 
 // Smoke tests that run inside VS Code: the bundled extension activates and every
 // command it contributes is registered. Run with `npm run test:integration`.
-suite('ADO Boards extension', () => {
+suite('Boardline extension', () => {
     const findExtension = () =>
-        vscode.extensions.all.find(ext => ext.packageJSON?.name === 'ado-boards');
+        vscode.extensions.all.find(ext => ext.packageJSON?.name === 'boardline');
 
     test('is installed and activates', async () => {
         const extension = findExtension();

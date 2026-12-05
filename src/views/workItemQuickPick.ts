@@ -226,6 +226,6 @@ export class WorkItemQuickPick {
         this.searchService.addToRecent(workItemId);
 
         // Open work item details panel
-        vscode.commands.executeCommand('azureDevOps.viewWorkItemDetails', workItemId);
+        vscode.commands.executeCommand('boardline.viewWorkItemDetails', workItemId);
     }
 }

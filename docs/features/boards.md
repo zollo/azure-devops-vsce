@@ -1,6 +1,6 @@
 # Boards
 
-The **Boards** view lists your team's boards and their columns, with WIP limits. Click a board, or run **Azure DevOps: Open Board (Kanban View)**, to open it in an editor tab.
+The **Boards** view lists your team's boards and their columns, with WIP limits. Click a board, or run **Boardline: Open Board (Kanban View)**, to open it in an editor tab.
 
 ![A Kanban board with To Do, Doing and Done columns](../assets/screenshots/board.png){ .shot }
 

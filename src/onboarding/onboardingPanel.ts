@@ -10,7 +10,7 @@ import { vendorAssetUri } from '../utils/webviewAssets';
 import { buildReleaseNotes, decideStartupView, LAST_SHOWN_RELEASE_KEY, ReleaseNotes, releaseId, StartupView } from './releaseNotes';
 
 /** globalState key: the user chose "Skip setup", so don't open the wizard on startup again. */
-export const ONBOARDING_DISMISSED_KEY = 'azureDevOps.onboarding.dismissed';
+export const ONBOARDING_DISMISSED_KEY = 'boardline.onboarding.dismissed';
 
 const PAT_SECRET_KEY = 'ado-pat';
 const SESSION_SECRET_KEY = 'ado-session-id';
@@ -37,8 +37,8 @@ export class OnboardingPanel {
             OnboardingPanel.current.panel.reveal(vscode.ViewColumn.One);
             return;
         }
-        const title = mode === 'whatsNew' ? 'What\'s New in ADO Boards' : 'Get Started with ADO Boards';
-        const panel = vscode.window.createWebviewPanel('azureDevOpsOnboarding', title, vscode.ViewColumn.One, {
+        const title = mode === 'whatsNew' ? 'What\'s New in Boardline' : 'Get Started with Boardline';
+        const panel = vscode.window.createWebviewPanel('boardlineOnboarding', title, vscode.ViewColumn.One, {
             enableScripts: true,
             retainContextWhenHidden: true,
             localResourceRoots: [
@@ -52,7 +52,7 @@ export class OnboardingPanel {
 
     /** What to open on startup: the wizard for new or empty configurations, What's new once per release otherwise. */
     public static startupView(context: vscode.ExtensionContext): StartupView {
-        const organizationUrl = vscode.workspace.getConfiguration('azureDevOps').get<string>('organizationUrl', '');
+        const organizationUrl = vscode.workspace.getConfiguration('boardline').get<string>('organizationUrl', '');
         return decideStartupView({
             configured: !!organizationUrl.trim(),
             onboardingDismissed: context.globalState.get<boolean>(ONBOARDING_DISMISSED_KEY, false),
@@ -90,7 +90,7 @@ export class OnboardingPanel {
             save: result => this.save(result),
             dismiss: () => this.dismiss(),
             post: state => {
-                this.panel.title = state.step === 'whatsNew' ? 'What\'s New in ADO Boards' : 'Get Started with ADO Boards';
+                this.panel.title = state.step === 'whatsNew' ? 'What\'s New in Boardline' : 'Get Started with Boardline';
                 void this.panel.webview.postMessage({ type: 'state', state });
             },
             log: message => log.debug(`[Onboarding] ${message}`)
@@ -142,7 +142,7 @@ export class OnboardingPanel {
             }
         }
 
-        const config = vscode.workspace.getConfiguration('azureDevOps');
+        const config = vscode.workspace.getConfiguration('boardline');
         const target = vscode.ConfigurationTarget.Global;
         await config.update('authenticationMethod', result.authMethod === 'pat' ? 'pat' : 'oauth', target);
         await config.update('organizationUrl', result.organizationUrl, target);
@@ -157,12 +157,12 @@ export class OnboardingPanel {
         void this.context.globalState.update(ONBOARDING_DISMISSED_KEY, true);
         this.panel.dispose();
         void vscode.window.showInformationMessage(
-            'Setup skipped. You can start it any time from the Azure DevOps view or with "Azure DevOps: Get Started".'
+            'Setup skipped. You can start it any time from the Azure DevOps view or with "Boardline: Get Started".'
         );
     }
 
     private runCommand(command: string | undefined): void {
-        const allowed = new Set(['azureDevOps.openBoardPanel', 'azureDevOps.openWorkItemsPanel', 'workbench.view.extension.azure-devops', 'close']);
+        const allowed = new Set(['boardline.openBoardPanel', 'boardline.openWorkItemsPanel', 'workbench.view.extension.boardline', 'close']);
         if (!command || !allowed.has(command)) {
             return;
         }
@@ -171,7 +171,7 @@ export class OnboardingPanel {
             return;
         }
         void vscode.commands.executeCommand(command);
-        if (command !== 'workbench.view.extension.azure-devops') {
+        if (command !== 'workbench.view.extension.boardline') {
             this.panel.dispose();
         }
     }
@@ -204,7 +204,7 @@ export class OnboardingPanel {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="${codiconCss}">
     <link rel="stylesheet" href="${media('onboarding', 'onboarding.css')}">
-    <title>Get Started with ADO Boards</title>
+    <title>Get Started with Boardline</title>
 </head>
 <body>
     <main id="app" data-logo="${media('icon.png')}" data-version="${version.replace(/[^0-9A-Za-z.+-]/g, '')}" aria-live="polite"></main>
@@ -227,7 +227,7 @@ function createHttp(authorization: string): HttpGet {
 
 /** Workspace and settings values that let the wizard preselect the organization, project and teams. */
 async function collectHints(): Promise<Hints> {
-    const config = vscode.workspace.getConfiguration('azureDevOps');
+    const config = vscode.workspace.getConfiguration('boardline');
     const savedTeams = config.get<string[]>('teams', []).filter(t => typeof t === 'string' && t);
     const defaultTeam = config.get<string>('defaultTeam', '');
     return {

@@ -89,7 +89,7 @@ export class BacklogProvider implements vscode.TreeDataProvider<BacklogTreeItem>
             return [applyLoadError(
                 new BacklogTreeItem('', vscode.TreeItemCollapsibleState.None),
                 describeLoadError(error, element ? 'backlog items' : 'backlogs'),
-                'azureDevOps.refreshBacklogs'
+                'boardline.refreshBacklogs'
             )];
         }
 
@@ -106,7 +106,7 @@ export class BacklogProvider implements vscode.TreeDataProvider<BacklogTreeItem>
         }
         const info = describeLoadError(result.error, what);
         const label = result.savedAt !== undefined ? staleLabel(info, result.savedAt) : info.label;
-        const notice = applyLoadError(new BacklogTreeItem('', vscode.TreeItemCollapsibleState.None), { ...info, label }, 'azureDevOps.refreshBacklogs');
+        const notice = applyLoadError(new BacklogTreeItem('', vscode.TreeItemCollapsibleState.None), { ...info, label }, 'boardline.refreshBacklogs');
         return [notice, ...rows];
     }
 

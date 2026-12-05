@@ -6,43 +6,43 @@ Run these from the Command Palette (++ctrl+shift+p++, or ++cmd+shift+p++ on macO
 
 | Command | ID | Shortcut |
 | --- | --- | --- |
-| Azure DevOps: Add Comment to Work Item | `azureDevOps.addWorkItemComment` |  |
-| Azure DevOps: Assign to Me | `azureDevOps.assignToMe` |  |
-| Azure DevOps: Assign Work Item | `azureDevOps.assignWorkItem` |  |
-| Azure DevOps: Bulk: Assign | `azureDevOps.bulkAssign` |  |
-| Azure DevOps: Bulk: Change State | `azureDevOps.bulkChangeState` |  |
-| Azure DevOps: Bulk: Move to Sprint | `azureDevOps.bulkMoveToSprint` |  |
-| Azure DevOps: Change Work Item State | `azureDevOps.changeWorkItemState` |  |
-| Azure DevOps: Check Connection | `azureDevOps.checkConnection` |  |
-| Azure DevOps: Commit with Work Item Link | `azureDevOps.commitWithWorkItem` |  |
-| Azure DevOps: Connect to Organization | `azureDevOps.connect` |  |
-| Azure DevOps: Copy Work Item ID | `azureDevOps.copyWorkItemId` |  |
-| Azure DevOps: Copy Work Item URL | `azureDevOps.copyWorkItemUrl` |  |
-| Azure DevOps: Create and Link New Work Item | `azureDevOps.createAndLink` |  |
-| Azure DevOps: Create Branch from Work Item | `azureDevOps.createBranchFromWorkItem` |  |
-| Azure DevOps: Create Pull Request | `azureDevOps.createPullRequest` |  |
-| Azure DevOps: Create Work Item | `azureDevOps.createWorkItem` |  |
-| Azure DevOps: Disconnect | `azureDevOps.disconnect` |  |
-| Azure DevOps: Edit Work Item | `azureDevOps.editWorkItem` |  |
-| Azure DevOps: Filter Work Items | `azureDevOps.filterWorkItems` |  |
-| Azure DevOps: Get Started | `azureDevOps.getStarted` |  |
-| Azure DevOps: Group Work Items | `azureDevOps.groupWorkItems` |  |
-| Azure DevOps: Link to Existing Work Item | `azureDevOps.linkToExisting` |  |
-| Azure DevOps: Open Board (Kanban View) | `azureDevOps.openBoardPanel` |  |
-| Azure DevOps: Open Board in Browser | `azureDevOps.openBoard` |  |
-| Azure DevOps: Open Sprint in Browser | `azureDevOps.openSprint` |  |
-| Azure DevOps: Open Work Item in Browser | `azureDevOps.openWorkItem` |  |
-| Azure DevOps: Open Work Items in Editor | `azureDevOps.openWorkItemsPanel` |  |
-| Azure DevOps: Quick Open Work Item | `azureDevOps.quickOpenWorkItem` | `ctrl+alt+shift+o` (macOS `cmd+alt+shift+o`) |
-| Azure DevOps: Refresh | `azureDevOps.refresh` |  |
-| Azure DevOps: Run Saved Query | `azureDevOps.runQuery` |  |
-| Azure DevOps: Search Work Items | `azureDevOps.searchWorkItems` |  |
-| Azure DevOps: Select Project | `azureDevOps.selectProject` |  |
-| Azure DevOps: Select Team | `azureDevOps.selectTeam` |  |
-| Azure DevOps: Setup Connection Wizard | `azureDevOps.setupWizard` |  |
-| Azure DevOps: Show Active Work Item Actions | `azureDevOps.showActiveWorkItemActions` |  |
-| Azure DevOps: Show What's New | `azureDevOps.showWhatsNew` |  |
-| Azure DevOps: Sign In Again | `azureDevOps.reauthenticate` |  |
-| Azure DevOps: Start Working On... | `azureDevOps.startWorking` |  |
-| Azure DevOps: Stop Working | `azureDevOps.stopWorking` |  |
-| Azure DevOps: View Work Item Details | `azureDevOps.viewWorkItemDetails` |  |
+| Boardline: Add Comment to Work Item | `boardline.addWorkItemComment` |  |
+| Boardline: Assign to Me | `boardline.assignToMe` |  |
+| Boardline: Assign Work Item | `boardline.assignWorkItem` |  |
+| Boardline: Bulk: Assign | `boardline.bulkAssign` |  |
+| Boardline: Bulk: Change State | `boardline.bulkChangeState` |  |
+| Boardline: Bulk: Move to Sprint | `boardline.bulkMoveToSprint` |  |
+| Boardline: Change Work Item State | `boardline.changeWorkItemState` |  |
+| Boardline: Check Connection | `boardline.checkConnection` |  |
+| Boardline: Commit with Work Item Link | `boardline.commitWithWorkItem` |  |
+| Boardline: Connect to Organization | `boardline.connect` |  |
+| Boardline: Copy Work Item ID | `boardline.copyWorkItemId` |  |
+| Boardline: Copy Work Item URL | `boardline.copyWorkItemUrl` |  |
+| Boardline: Create and Link New Work Item | `boardline.createAndLink` |  |
+| Boardline: Create Branch from Work Item | `boardline.createBranchFromWorkItem` |  |
+| Boardline: Create Pull Request | `boardline.createPullRequest` |  |
+| Boardline: Create Work Item | `boardline.createWorkItem` |  |
+| Boardline: Disconnect | `boardline.disconnect` |  |
+| Boardline: Edit Work Item | `boardline.editWorkItem` |  |
+| Boardline: Filter Work Items | `boardline.filterWorkItems` |  |
+| Boardline: Get Started | `boardline.getStarted` |  |
+| Boardline: Group Work Items | `boardline.groupWorkItems` |  |
+| Boardline: Link to Existing Work Item | `boardline.linkToExisting` |  |
+| Boardline: Open Board (Kanban View) | `boardline.openBoardPanel` |  |
+| Boardline: Open Board in Browser | `boardline.openBoard` |  |
+| Boardline: Open Sprint in Browser | `boardline.openSprint` |  |
+| Boardline: Open Work Item in Browser | `boardline.openWorkItem` |  |
+| Boardline: Open Work Items in Editor | `boardline.openWorkItemsPanel` |  |
+| Boardline: Quick Open Work Item | `boardline.quickOpenWorkItem` | `ctrl+alt+shift+o` (macOS `cmd+alt+shift+o`) |
+| Boardline: Refresh | `boardline.refresh` |  |
+| Boardline: Run Saved Query | `boardline.runQuery` |  |
+| Boardline: Search Work Items | `boardline.searchWorkItems` |  |
+| Boardline: Select Project | `boardline.selectProject` |  |
+| Boardline: Select Team | `boardline.selectTeam` |  |
+| Boardline: Setup Connection Wizard | `boardline.setupWizard` |  |
+| Boardline: Show Active Work Item Actions | `boardline.showActiveWorkItemActions` |  |
+| Boardline: Show What's New | `boardline.showWhatsNew` |  |
+| Boardline: Sign In Again | `boardline.reauthenticate` |  |
+| Boardline: Start Working On... | `boardline.startWorking` |  |
+| Boardline: Stop Working | `boardline.stopWorking` |  |
+| Boardline: View Work Item Details | `boardline.viewWorkItemDetails` |  |

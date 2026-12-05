@@ -13,7 +13,7 @@ import { decorateWorkItemRow, hasChildLinks } from './workItemTreeItems';
 export type GroupByOption = 'type' | 'state' | 'assignedTo' | 'sprint' | 'none';
 
 /** globalState key: the person's last "Assigned to Me" choice in the Work Items view. */
-export const ASSIGNED_TO_ME_FILTER_KEY = 'azureDevOps.workItems.assignedToMe';
+export const ASSIGNED_TO_ME_FILTER_KEY = 'boardline.workItems.assignedToMe';
 
 // Custom MIME type for work item drag and drop
 const WORK_ITEM_MIME_TYPE = 'application/vnd.code.tree.azuredevopsworkitems';
@@ -195,7 +195,7 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
                 return;
             }
 
-            const maxItems = vscode.workspace.getConfiguration('azureDevOps').get<number>('maxWorkItemsToLoad', 200);
+            const maxItems = vscode.workspace.getConfiguration('boardline').get<number>('maxWorkItemsToLoad', 200);
 
             // Build WIQL query based on filters
             let wiql = `SELECT [System.Id], [System.Title], [System.State], [System.WorkItemType], [System.AssignedTo], [System.CreatedDate] FROM WorkItems WHERE [System.TeamProject] = @project`;
@@ -280,7 +280,7 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
                         label,
                         detail: 'The sign-in expired or Azure DevOps could not be reached. Sign in again, or wait for the connection to come back.',
                         signInAgain: true
-                    }, 'azureDevOps.refreshWorkItems');
+                    }, 'boardline.refreshWorkItems');
                     return [row, ...this.groupWorkItems()];
                 }
                 return [];
@@ -296,7 +296,7 @@ export class WorkItemProvider implements vscode.TreeDataProvider<WorkItemTreeIte
                     const errorRow = applyLoadError(
                         new WorkItemTreeItem('', vscode.TreeItemCollapsibleState.None),
                         keepItems ? { ...info, label: staleLabel(info, this.staleSince!) } : info,
-                        'azureDevOps.refreshWorkItems'
+                        'boardline.refreshWorkItems'
                     );
                     if (!keepItems) {
                         log.debug('[WorkItemProvider] Load failed; showing the error');

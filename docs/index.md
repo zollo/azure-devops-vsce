@@ -4,16 +4,16 @@ hide:
   - toc
 ---
 
-# ADO Boards
+# Boardline
 
 <div class="hero" markdown>
-![ADO Boards logo](assets/brand/logo.svg)
+![Boardline logo](assets/brand/logo.svg)
 
 <div markdown>
 **Boards, work items, sprints and backlogs from Azure DevOps, in VS Code.**
 Plan, track and update your work without switching to the browser.
 
-[Install from the Marketplace](https://marketplace.visualstudio.com/items?itemName=zollo.ado-boards){ .md-button .md-button--primary }
+[Install from the Marketplace](https://marketplace.visualstudio.com/items?itemName=zollo.boardline){ .md-button .md-button--primary }
 [Get started](getting-started.md){ .md-button }
 </div>
 </div>
@@ -67,4 +67,4 @@ The **Get Started** tab signs you in with your Microsoft account or a personal a
 [Walk through Get Started](getting-started.md){ .md-button }
 
 !!! info "Community fork"
-    ADO Boards continues [Azure DevOps Boards](https://github.com/dammyboss/azure-devops-vsce) by [Damilola Onadeinde](https://github.com/dammyboss), from upstream v0.2.8, under the same MIT license. It is an unofficial extension and is not affiliated with or endorsed by Microsoft.
+    Boardline continues [Azure DevOps Boards](https://github.com/dammyboss/azure-devops-vsce) by [Damilola Onadeinde](https://github.com/dammyboss), from upstream v0.2.8, under the same MIT license. It is an unofficial extension and is not affiliated with or endorsed by Microsoft.

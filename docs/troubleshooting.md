@@ -6,18 +6,14 @@ Set the **Azure DevOps** output channel to *Debug*: open the Output panel, choos
 
 ## A view is empty or out of date
 
-- Click **Refresh** in the view's toolbar, or run **Azure DevOps: Refresh**. A manual refresh skips the cache and re-reads iterations, areas, members and states.
-- If Azure DevOps answers with an empty list right after returning items, ADO Boards asks again and keeps showing the last items it loaded. The debug log says when that happens.
+- Click **Refresh** in the view's toolbar, or run **Boardline: Refresh**. A manual refresh skips the cache and re-reads iterations, areas, members and states.
+- If Azure DevOps answers with an empty list right after returning items, Boardline asks again and keeps showing the last items it loaded. The debug log says when that happens.
 - The Work Items view starts on items assigned to you. Clear the filter to see everything.
 
 ## Signed out or can't reach Azure DevOps
 
-The status bar shows when Azure DevOps can't be reached or your sign-in has expired, and views reload when the connection is back. Run **Azure DevOps: Check Connection** to test it now, or **Azure DevOps: Sign In Again** to renew your sign-in. Background checks follow `azureDevOps.connectionCheckInterval`.
-
-## "Both extensions are enabled"
-
-ADO Boards and the original `Damilola.azure-devops-boards` use the same commands and settings. Disable or uninstall the original extension, then reload the window.
+The status bar shows when Azure DevOps can't be reached or your sign-in has expired, and views reload when the connection is back. Run **Boardline: Check Connection** to test it now, or **Boardline: Sign In Again** to renew your sign-in. Background checks follow `boardline.connectionCheckInterval`.
 
 ## Still stuck?
 
-[Open an issue](https://github.com/zollo/azure-devops-vsce/issues/new/choose) with your VS Code version, ADO Boards version and the relevant lines of the debug log (remove anything private first).
+[Open an issue](https://github.com/zollo/azure-devops-vsce/issues/new/choose) with your VS Code version, Boardline version and the relevant lines of the debug log (remove anything private first).

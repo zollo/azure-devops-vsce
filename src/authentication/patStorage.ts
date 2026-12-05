@@ -6,7 +6,7 @@ export interface SecretStore {
 
 /**
  * Returns the Personal Access Token from secret storage. If none is stored yet but the
- * legacy plain-text `azureDevOps.personalAccessToken` setting has one, moves it into
+ * legacy plain-text `boardline.personalAccessToken` setting has one, moves it into
  * secret storage and clears the setting.
  */
 export async function getOrMigratePat(

@@ -12,4 +12,4 @@ The **Backlogs** view shows your team's backlog levels (for example Epics, Featu
 
 ## Queries
 
-The **Queries** view lists **My Queries** and **Shared Queries** from the project. Click a query, or run **Azure DevOps: Run Saved Query**, to see its results.
+The **Queries** view lists **My Queries** and **Shared Queries** from the project. Click a query, or run **Boardline: Run Saved Query**, to see its results.

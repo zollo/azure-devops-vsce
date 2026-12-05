@@ -4,10 +4,10 @@ import * as vscode from 'vscode';
  * Confirms a routine action (saved, moved, assigned...) in the status bar for a few seconds
  * instead of a notification toast, so a run of edits doesn't pile up toasts. Errors, results
  * the user has to read, and messages with buttons still use notifications.
- * Turned off entirely by the azureDevOps.showNotifications setting.
+ * Turned off entirely by the boardline.showNotifications setting.
  */
 export function notifySuccess(message: string): void {
-    if (!vscode.workspace.getConfiguration('azureDevOps').get<boolean>('showNotifications', true)) {
+    if (!vscode.workspace.getConfiguration('boardline').get<boolean>('showNotifications', true)) {
         return;
     }
     vscode.window.setStatusBarMessage(`$(check) ${message.replace(/^✓\s*/, '')}`, 5000);

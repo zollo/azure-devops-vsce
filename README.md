@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="media/icon.png" alt="ADO Boards logo" width="112" height="112">
+  <img src="media/icon.png" alt="Boardline logo" width="112" height="112">
 </p>
 
-<h1 align="center">ADO Boards for VS Code</h1>
+<h1 align="center">Boardline for VS Code</h1>
 
 <p align="center">
   Boards, work items, sprints and backlogs from Azure DevOps, right inside Visual Studio Code.
@@ -23,9 +23,9 @@
 
 ![A Kanban board open in VS Code, with To Do, Doing and Done columns](docs/assets/screenshots/board.png)
 
-Plan, track and update your work without switching to the browser. ADO Boards puts your team's board, your work items, the current sprint and your saved queries in the VS Code sidebar, and opens full boards and work items in editor tabs.
+Plan, track and update your work without switching to the browser. Boardline puts your team's board, your work items, the current sprint and your saved queries in the VS Code sidebar, and opens full boards and work items in editor tabs.
 
-> **Community fork.** ADO Boards continues [Azure DevOps Boards](https://github.com/dammyboss/azure-devops-vsce) by [Damilola Onadeinde](https://github.com/dammyboss) from upstream v0.2.8, under the same MIT license. See [Credits](#credits). It is an unofficial extension and is not affiliated with or endorsed by Microsoft.
+> **Community fork.** Boardline continues [Azure DevOps Boards](https://github.com/dammyboss/azure-devops-vsce) by [Damilola Onadeinde](https://github.com/dammyboss) from upstream v0.2.8, under the same MIT license. See [Credits](#credits). It is an unofficial extension and is not affiliated with or endorsed by Microsoft.
 
 ## Features
 
@@ -43,17 +43,17 @@ Plan, track and update your work without switching to the browser. ADO Boards pu
 
 ## Get started
 
-1. Install [ADO Boards](https://marketplace.visualstudio.com/items?itemName=zollo.ado-boards) from the VS Code Marketplace, or download the `.vsix` from the [latest release](https://github.com/zollo/azure-devops-vsce/releases/latest).
+1. Install [Boardline](https://marketplace.visualstudio.com/items?itemName=zollo.boardline) from the VS Code Marketplace, or download the `.vsix` from the [latest release](https://github.com/zollo/azure-devops-vsce/releases/latest).
 2. The **Get Started** tab opens. Sign in with your **Microsoft account** or a **personal access token**.
-3. Check the directory, organization, project and teams that ADO Boards detected from your Git remote, settings and team membership, then click **Looks good to me**.
+3. Check the directory, organization, project and teams that Boardline detected from your Git remote, settings and team membership, then click **Looks good to me**.
 
 <p align="center">
   <img src="docs/assets/screenshots/get-started-review.png" alt="Get Started: check your directory, organization, project and teams" width="640">
 </p>
 
-Run **Azure DevOps: Get Started** at any time to change your organization, project or teams.
+Run **Boardline: Get Started** at any time to change your organization, project or teams.
 
-> **Switching from the original extension?** Uninstall or disable `Damilola.azure-devops-boards` first. Both use the same commands and settings, so they can't run at the same time, but your settings carry over.
+> **Coming from ADO Boards or the original Azure DevOps Boards extension?** Boardline copies your `azureDevOps.*` settings to the new `boardline.*` names the first time it starts, so your organization, project and teams carry over. Sign in again, then uninstall the old extension.
 
 ### Requirements
 
@@ -84,7 +84,7 @@ npm run lint && npm test
 
 ## Credits
 
-ADO Boards was originally created by **Damilola Onadeinde** as [Azure DevOps Boards](https://github.com/dammyboss/azure-devops-vsce). The board, work item, sprint, backlog and authentication foundations, and the release history up to v0.2.8 in the [changelog](CHANGELOG.md), are their work. This fork is maintained by [Joe Zollo](https://github.com/zollo).
+Boardline was originally created by **Damilola Onadeinde** as [Azure DevOps Boards](https://github.com/dammyboss/azure-devops-vsce). The board, work item, sprint, backlog and authentication foundations, and the release history up to v0.2.8 in the [changelog](CHANGELOG.md), are their work. This fork is maintained by [Joe Zollo](https://github.com/zollo).
 
 If you'd like to thank the original author: [GitHub](https://github.com/dammyboss) · [LinkedIn](https://linkedin.com/in/damilola-onadeinde) · [Website](https://devopswithdami.com) · [YouTube](https://youtube.com/@devopswithdami) · [Buy Me A Coffee](https://buymeacoffee.com/devopswithdami)
 

@@ -202,7 +202,7 @@ export class BoardPanel {
                         await this._moveWorkItem(message.workItemId, message.targetColumn, message.targetState);
                         break;
                     case 'openWorkItem':
-                        vscode.commands.executeCommand('azureDevOps.viewWorkItemDetails', message.workItemId);
+                        vscode.commands.executeCommand('boardline.viewWorkItemDetails', message.workItemId);
                         break;
                     case 'refresh':
                         // The person asked for it: re-read team iterations, areas and members too
@@ -235,7 +235,7 @@ export class BoardPanel {
                         this._openWorkItemInBrowser(message.workItemId);
                         break;
                     case 'createBranch':
-                        vscode.commands.executeCommand('azureDevOps.createBranchFromWorkItem', message.workItemId);
+                        vscode.commands.executeCommand('boardline.createBranchFromWorkItem', message.workItemId);
                         break;
                     case 'switchBoard':
                         await this._switchBoard(message.boardId, message.boardName);
@@ -494,7 +494,7 @@ export class BoardPanel {
             } else if (error.message?.includes('Team configuration is missing')) {
                 message = 'Team Configuration Missing';
                 details = 'The team configuration was lost after selection. This might be a configuration issue.';
-                actionable = 'Please run "Azure DevOps: Setup Connection Wizard" from the command palette to reconfigure your connection.';
+                actionable = 'Please run "Boardline: Setup Connection Wizard" from the command palette to reconfigure your connection.';
             } else if (error.response?.status === 404) {
                 message = 'Board Not Found';
                 details = 'The requested board could not be found. It may have been deleted, renamed, or you may not have access to it.';
@@ -502,11 +502,11 @@ export class BoardPanel {
             } else if (isAuthFailure(error) || error.response?.status === 403) {
                 message = 'Authentication Error';
                 details = 'Your session may have expired or you do not have permission to access this board.';
-                actionable = 'Try reconnecting: Run "Azure DevOps: Connect" from the command palette (Cmd/Ctrl+Shift+P).';
+                actionable = 'Try reconnecting: Run "Boardline: Connect" from the command palette (Cmd/Ctrl+Shift+P).';
             } else if (error.message?.includes('Not connected')) {
                 message = 'Not Connected to Azure DevOps';
                 details = 'You need to connect to Azure DevOps before viewing boards.';
-                actionable = 'Run "Azure DevOps: Connect" from the command palette to sign in and configure your connection.';
+                actionable = 'Run "Boardline: Connect" from the command palette to sign in and configure your connection.';
             } else if (isNetworkError(error)) {
                 message = 'Network Error';
                 details = 'Unable to reach Azure DevOps. Please check your internet connection.';
@@ -585,7 +585,7 @@ export class BoardPanel {
                     const selectedTeam = selectedItem.team;
 
                     // Save team to VS Code configuration
-                    await vscode.workspace.getConfiguration('azureDevOps')
+                    await vscode.workspace.getConfiguration('boardline')
                         .update('defaultTeam', selectedTeam.name, vscode.ConfigurationTarget.Global);
 
                     // Update auth manager config
