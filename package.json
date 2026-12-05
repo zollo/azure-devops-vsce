@@ -2,7 +2,7 @@
   "name": "boardline",
   "displayName": "Boardline",
   "description": "Boards, work items, sprints and backlogs for teams that track work in Azure DevOps, right in VS Code. Unofficial community project.",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "publisher": "zollo",
   "author": {
     "name": "Joe Zollo",
